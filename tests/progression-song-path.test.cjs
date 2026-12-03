@@ -19,10 +19,7 @@ test("the library orders distinct, sourced song sections from easy to advanced",
     for (const song of songs) {
       assert.ok(song.section && song.arrangement && song.artist && song.title);
       assert.equal(new URL(song.sourceUrl).protocol, "https:");
-      const recording = new URL(song.listenUrl);
-      assert.equal(recording.protocol, "https:");
-      assert.equal(recording.hostname, "music.apple.com");
-      assert.match(recording.pathname, /^\/us\/song\/[a-z0-9-]+\/\d+$/);
+      assert.match(song.listenUrl, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/, song.title);
       assert.ok(song.sourceLabel);
       const changes = new Set(song.chart.map(step => step.name));
       assert.ok(changes.size >= 2);

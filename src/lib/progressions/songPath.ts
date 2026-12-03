@@ -86,7 +86,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Count two bars on the first A. This slow accompaniment leaves space to add the reggae offbeats yourself.",
     sourceLabel: "Your Guitar Academy lesson",
     sourceUrl: "https://www.guitarclub.io/blog/three-little-birds-guitar-lesson-bob-marley",
-    listenUrl: "https://music.apple.com/us/song/three-little-birds/1629115759",
+    listenUrl: "https://www.youtube.com/watch?v=MUNNRAdizz0",
   },
   {
     id: "about-a-girl", level: "easy",
@@ -96,7 +96,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Count one bar of four. Start on Em, switch to G on beat three, then come back to Em on the next beat one.",
     sourceLabel: "Fender Play intro and verse lesson",
     sourceUrl: "https://www.fender.com/play/lessons/about-a-girl-intro-and-verse",
-    listenUrl: "https://music.apple.com/us/song/about-a-girl/669728225",
+    listenUrl: "https://www.youtube.com/watch?v=JIx2H-plXdU",
   },
   {
     id: "bad-moon-rising", level: "easy",
@@ -106,7 +106,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "A and G split one bar. Land back on D and count two full bars before restarting the phrase.",
     sourceLabel: "Lauren Bateman lesson",
     sourceUrl: "https://www.laurenbateman.com/bad-moon-rising-chord-chart/",
-    listenUrl: "https://music.apple.com/us/song/bad-moon-rising/1440952840",
+    listenUrl: "https://www.youtube.com/watch?v=h0dBzkI6Y0w",
   },
   {
     id: "sweet-home-alabama", level: "easy",
@@ -116,7 +116,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Play D and C for two beats each, then settle on G for a full bar. The open-chord accompaniment follows the picking riff’s changes.",
     sourceLabel: "Lauren Bateman lesson",
     sourceUrl: "https://www.laurenbateman.com/sweet-home-alabama-chord-chart/",
-    listenUrl: "https://music.apple.com/us/song/sweet-home-alabama/1440846819",
+    listenUrl: "https://www.youtube.com/watch?v=4FUBK4r2fzI",
   },
   {
     id: "zombie", level: "easy",
@@ -126,7 +126,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Give each chord a full bar. This root-position exercise plays D in the bass on the last bar. The lesson uses D over F♯ there.",
     sourceLabel: "Lauren Bateman lesson",
     sourceUrl: "https://www.laurenbateman.com/zombie-chord-chart/",
-    listenUrl: "https://music.apple.com/us/song/zombie-2025-remastered/1828830887",
+    listenUrl: "https://www.youtube.com/watch?v=X1Yzf_TzHbU",
   },
   {
     id: "knockin-on-heavens-door", level: "easy",
@@ -137,7 +137,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Start both phrases with G and D. The first lands on A minor and the second on C. Let each landing ring for four beats.",
     sourceLabel: "Lauren Bateman lesson",
     sourceUrl: "https://www.laurenbateman.com/knockin-on-heavens-door-guitar-chord-char",
-    listenUrl: "https://music.apple.com/us/song/knockin-on-heavens-door/717157149",
+    listenUrl: "https://www.youtube.com/watch?v=rm9coqlk8fY",
   },
   {
     id: "stand-by-me", level: "intermediate",
@@ -148,7 +148,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Play in the recording’s key of A without a capo. The bass exercise outlines the chords and leaves out the signature walking line.",
     sourceLabel: "JustinGuitar lesson",
     sourceUrl: "https://www.justinguitar.com/songs/ben-e-king-stand-by-me-chords-tabs-guitar-lesson-bs-323",
-    listenUrl: "https://music.apple.com/us/song/stand-by-me/68210790",
+    listenUrl: "https://www.youtube.com/watch?v=b-D5yAAXYng",
   },
   {
     id: "let-it-be", level: "intermediate",
@@ -158,7 +158,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Loop the first two bars of the verse. Change on beats one and three, then return to C.",
     sourceLabel: "Your Guitar Academy lesson",
     sourceUrl: "https://www.guitarclub.io/blog/let-it-be-the-beatles-guitar-lesson-chords",
-    listenUrl: "https://music.apple.com/us/song/let-it-be/1441164738",
+    listenUrl: "https://www.youtube.com/watch?v=QDYfEBY9NM4",
   },
   {
     id: "go-your-own-way", level: "intermediate",
@@ -168,7 +168,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Start the chorus on D minor, change to B♭ for one bar and hold C for two. Count through the second bar of C before returning to D minor.",
     sourceLabel: "Spy Tunes lesson",
     sourceUrl: "https://spytunes.com/go-your-own-way-chords/",
-    listenUrl: "https://music.apple.com/us/song/go-your-own-way/594061859",
+    listenUrl: "https://www.youtube.com/watch?v=oiosqtFLBBA",
   },
   {
     id: "valerie", level: "intermediate",
@@ -179,7 +179,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Alternate A♭ and G minor three times, moving the root down a fret each time. Hold the final B♭ for two bars to lead into the chorus.",
     sourceLabel: "Spy Tunes lesson",
     sourceUrl: "https://spytunes.com/valerie-chords/",
-    listenUrl: "https://music.apple.com/us/song/valerie-feat-amy-winehouse/259214627",
+    listenUrl: "https://www.youtube.com/watch?v=bixuI_GV5I0",
   },
   {
     id: "creep", level: "advanced",
@@ -189,7 +189,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Hold each chord for two bars. Listen for E dropping to E♭ as C becomes Cm before the return to G.",
     sourceLabel: "Fender Play chorus lesson",
     sourceUrl: "https://www.fender.com/play/lessons/creep-chorus-rhythm-guitar",
-    listenUrl: "https://music.apple.com/us/song/creep/1097862231",
+    listenUrl: "https://www.youtube.com/watch?v=zFYEYRcjK2g",
   },
   {
     id: "where-is-my-mind", level: "advanced",
@@ -199,7 +199,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Give each chord half a bar. This version puts C♯ in the bass of C♯ minor. The lesson’s inverted grip has G♯ underneath.",
     sourceLabel: "JustinGuitar lesson",
     sourceUrl: "https://www.justinguitar.com/songs/pixies-where-is-my-mind-chords-tabs-guitar-lesson-sg-198",
-    listenUrl: "https://music.apple.com/us/song/where-is-my-mind-2007-remaster/1027465608",
+    listenUrl: "https://www.youtube.com/watch?v=OJ62RzJkYUo",
   },
   {
     id: "get-lucky", level: "advanced",
@@ -209,7 +209,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Place a chord on beat one of each bar. Once the shifts feel steady, shorten your strums and listen for the clipped guitar rhythm on the recording.",
     sourceLabel: "Spy Tunes lesson",
     sourceUrl: "https://spytunes.com/get-lucky-chords/",
-    listenUrl: "https://music.apple.com/us/song/get-lucky/617154366",
+    listenUrl: "https://www.youtube.com/watch?v=4D7u5KF7SP8",
   },
   {
     id: "blinding-lights", level: "advanced",
@@ -219,7 +219,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Let the synth carry the melody while you count two bars per chord. The numerals follow the lesson’s E♭ major reading of the loop.",
     sourceLabel: "Paul Burke guitar lesson",
     sourceUrl: "https://colchesterguitarteacher.com/2020/05/20/guitar-lesson-how-to-play-blinding-lights-by-the-weeknd-chords-tab/",
-    listenUrl: "https://music.apple.com/us/song/blinding-lights/1615128020",
+    listenUrl: "https://www.youtube.com/watch?v=fHI8X4OXluQ",
   },
   {
     id: "levitating", level: "advanced",
@@ -229,7 +229,7 @@ export const SONGS: SongLesson[] = [
     arrangement: "Change on beats one and three. This triad arrangement keeps the roots and minor quality of the verse’s seventh chords. Let the last B minor carry you into the repeat.",
     sourceLabel: "Spy Tunes lesson",
     sourceUrl: "https://spytunes.com/levitating-chords/",
-    listenUrl: "https://music.apple.com/us/song/levitating/1538003843",
+    listenUrl: "https://www.youtube.com/watch?v=WHuBW3qKm9g",
   },
   {
     id: "since-ive-been-loving-you", level: "advanced",
@@ -245,6 +245,6 @@ export const SONGS: SongLesson[] = [
     arrangement: "Count four slow clicks per bar. Say “one-and-a, two-and-a, three-and-a, four-and-a” to feel the 12/8. The loop uses simple triads. With your teacher, try the last two bars as Cm/E♭, G7/D, Cm, E♭7 (one click each), then D7 and D♭maj7 (two clicks each).",
     sourceLabel: "Happy Bluesman guitar lesson",
     sourceUrl: "https://happybluesman.com/play-blues-guitar-like-jimmy-page-lessons-from-since-ive-been-loving-you/",
-    listenUrl: "https://music.apple.com/us/song/since-ive-been-loving-you/580708284",
+    listenUrl: "https://www.youtube.com/watch?v=N_lSJ-0Gl7Q",
   },
 ];
