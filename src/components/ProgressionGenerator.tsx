@@ -41,8 +41,9 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
   const [custom, setCustom] = useState(createCustomProgression);
   const customDraftOpened = useRef(false);
   const [selected, setSelected] = useState(0);
-  const [songBpm, setSongBpm] = useState<number>(level.bpm);
+  const [adjustedSongBpm, setAdjustedSongBpm] = useState<number | null>(null);
   const [freeBpm, setFreeBpm] = useState(84);
+  const songBpm = adjustedSongBpm ?? song.practiceBpm ?? level.bpm;
   const bpm = mode === "custom" ? custom.bpm : guided ? songBpm : freeBpm;
   const player = useProgressionPlayer();
   const tiles = useRef<(HTMLButtonElement | null)[]>([]);
@@ -80,7 +81,7 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
     if (!next || index === songIndex) return;
     reset();
     setSongIndex(index);
-    setSongBpm(LEVELS.find(item => item.id === next.level)!.bpm);
+    setAdjustedSongBpm(null);
     saveView(params => { params.delete("mode"); params.set("song", next.id); });
   }
   function chooseMode(value: Mode) {
@@ -130,7 +131,7 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
   function changeTempo(value: number) {
     player.setTempo(value);
     if (mode === "custom") setCustom(draft => ({ ...draft, bpm: value }));
-    else if (guided) setSongBpm(value);
+    else if (guided) setAdjustedSongBpm(value);
     else setFreeBpm(value);
   }
 
@@ -145,7 +146,7 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
         Metronome
       </label>
       <label className={styles.tempo}>Tempo <span>{bpm} BPM</span>
-        <input type="range" min="50" max="160" value={bpm} aria-label="Tempo" aria-valuetext={`${bpm} beats per minute`}
+        <input type="range" min={guided ? 40 : 50} max="160" value={bpm} aria-label="Tempo" aria-valuetext={`${bpm} beats per minute`}
           onChange={event => changeTempo(Number(event.target.value))} />
       </label>
     </div>

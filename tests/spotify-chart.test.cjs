@@ -7,6 +7,12 @@ const { gunzipSync } = require("node:zlib");
 const { chartShardPath, parseChart, findPublishedChart } = require("../src/lib/progressions/publishedChart");
 const { SPOTIFY_SONG_IDS } = require("../src/lib/progressions/spotifyTracks");
 const { SONGS } = require("../src/lib/progressions/songPath");
+const { resolveSpotifyTrackId } = require("../src/lib/spotify/trackLink");
+
+test("the shared Led Zeppelin remaster opens its curated blues lesson", async () => {
+  const id = await resolveSpotifyTrackId("https://open.spotify.com/track/1SDiiE3v2z89VxC3aVRKHQ?si=share");
+  assert.equal(SPOTIFY_SONG_IDS[id], "since-ive-been-loving-you");
+});
 
 test("an out-of-library track opens the same published sections with gzip or HTTP-decoded bytes", async t => {
   const id = "2ffJZ2r8HxI5DHcmf3BO6c";

@@ -55,6 +55,10 @@ test("the excerpt order and beat lengths survive repeated chords and split bars"
     "get-lucky": [["Bm", 4], ["D", 4], ["F♯m", 4], ["E", 4]],
     "blinding-lights": [["Fm", 8], ["Cm", 8], ["E♭", 8], ["B♭", 8]],
     levitating: [["Bm", 2], ["F♯m", 2], ["Em", 2], ["Bm", 2]],
+    "since-ive-been-loving-you": [
+      ["Cm", 4], ["Fm", 4], ["Cm", 8], ["Fm", 8], ["Cm", 8],
+      ["Gm", 4], ["A♭", 2], ["Fm", 2], ["Cm", 1], ["G", 1], ["Cm", 1], ["E♭", 1], ["D", 2], ["D♭", 2],
+    ],
   });
 });
 

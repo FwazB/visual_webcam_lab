@@ -50,4 +50,6 @@ export const SPOTIFY_SONG_IDS: Readonly<Record<string, string>> = {
 
   "39LLxExYz6ewLAcYrzQQyP": "levitating",
   "41z2bSbbtJ9wiIee4RXdi5": "levitating",
+
+  "1SDiiE3v2z89VxC3aVRKHQ": "since-ive-been-loving-you",
 };

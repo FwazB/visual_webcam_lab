@@ -61,4 +61,15 @@ test("chord selection, metronome and live tempo use their own player controls", 
   selected.onClick();
   assert.deepEqual(player.play.mock.calls[0].arguments, [[[33], [38], [33]], "bass", 60, 1, [8, 4, 4]]);
   assert.equal(player.preview.mock.callCount(), 1);
+
+  player.playing = false;
+  renderToStaticMarkup(React.createElement(loaded.exports.default, { initialSongId: "since-ive-been-loving-you" }));
+  assert.equal(tempo.value, 42);
+  assert.equal(tempo.min, 40);
+  metronome.onChange();
+  assert.deepEqual(player.toggleMetronome.mock.calls.at(-1).arguments, [42]);
+  for (const initialMode of ["free", "custom"]) {
+    renderToStaticMarkup(React.createElement(loaded.exports.default, { initialMode }));
+    assert.equal(tempo.min, 50);
+  }
 });

@@ -15,6 +15,7 @@ export interface SongLesson {
   artist: string;
   section: string;
   practiceKey: number;
+  practiceBpm?: number;
   keyLabel?: string;
   chart: SongStep[];
   arrangement: string;
@@ -56,6 +57,7 @@ const TRIADS = {
   C: { root: 0, quality: "major" },
   Cm: { root: 0, quality: "minor" },
   "C♯m": { root: 1, quality: "minor" },
+  "D♭": { root: 1, quality: "major" },
   D: { root: 2, quality: "major" },
   Dm: { root: 2, quality: "minor" },
   E: { root: 4, quality: "major" },
@@ -74,7 +76,7 @@ function step(name: keyof typeof TRIADS, numeral: string, beats: number): SongSt
   return { name, ...TRIADS[name], numeral, beats };
 }
 
-// Quarter-note durations describe the named excerpt. Tempos above are practice settings.
+// Durations count metronome beats. In 12/8 each click is a dotted quarter.
 export const SONGS: SongLesson[] = [
   {
     id: "three-little-birds", level: "easy",
@@ -228,5 +230,21 @@ export const SONGS: SongLesson[] = [
     sourceLabel: "Spy Tunes lesson",
     sourceUrl: "https://spytunes.com/levitating-chords/",
     listenUrl: "https://music.apple.com/us/song/levitating/1538003843",
+  },
+  {
+    id: "since-ive-been-loving-you", level: "advanced",
+    title: "Since I’ve Been Loving You", artist: "Led Zeppelin",
+    section: "12-bar blues · simplified rhythm guitar", practiceKey: 0, keyLabel: "C minor", practiceBpm: 42,
+    chart: [
+      step("Cm", "i", 4), step("Fm", "iv", 4), step("Cm", "i", 8),
+      step("Fm", "iv", 8), step("Cm", "i", 8),
+      step("Gm", "v", 4), step("A♭", "♭VI", 2), step("Fm", "iv", 2),
+      step("Cm", "i", 1), step("G", "V", 1), step("Cm", "i", 1), step("E♭", "♭III", 1),
+      step("D", "II", 2), step("D♭", "♭II", 2),
+    ],
+    arrangement: "Count four slow clicks per bar. Say “one-and-a, two-and-a, three-and-a, four-and-a” to feel the 12/8. The loop uses simple triads. With your teacher, try the last two bars as Cm/E♭, G7/D, Cm, E♭7 (one click each), then D7 and D♭maj7 (two clicks each).",
+    sourceLabel: "Happy Bluesman guitar lesson",
+    sourceUrl: "https://happybluesman.com/play-blues-guitar-like-jimmy-page-lessons-from-since-ive-been-loving-you/",
+    listenUrl: "https://music.apple.com/us/song/since-ive-been-loving-you/580708284",
   },
 ];
