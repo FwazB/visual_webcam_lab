@@ -18,6 +18,7 @@ export function useProgressionPlayer() {
   }, [player]);
   return {
     ...state, play: player.play, preview: player.preview, stop: player.stop, stopLoop: player.stopLoop,
+    configureBand: player.configureBand, checkNote: player.checkNote,
     toggleMetronome: player.toggleMetronome, setTempo: player.setTempo,
   };
 }

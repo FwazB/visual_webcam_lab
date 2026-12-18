@@ -7,13 +7,22 @@ import ProgressionsInstall from "./ProgressionsInstall";
 import { useProgressionPlayer } from "@/hooks/useProgressionPlayer";
 import { useTiltStep } from "@/hooks/useTiltStep";
 import ChordShape from "./ProgressionFingering";
+import PlayAlong from "./PlayAlong";
+import { voiceLoop, type Grip } from "@/lib/music/voicings";
+import type { BandOptions } from "@/lib/music/band";
 import SpotifyChordLookup from "./SpotifyChordLookup";
+import { scoreFromLesson, TICKS_PER_PULSE } from "@/lib/music/score";
 import { getProgression, getSongChord, KEYS, MOODS, nextVariation, type Instrument } from "@/lib/progressions/music";
 import { LEVELS, SONGS } from "@/lib/progressions/songPath";
 import { createCustomProgression, customChordStep, type CustomProgression } from "@/lib/progressions/custom";
 import styles from "./ProgressionGenerator.module.css";
 
 type Mode = "song" | "free" | "custom";
+const gripTips = {
+  easy: "Use just G, B and high E. Let open strings ring where you see a zero.",
+  smooth: "These three-string shapes minimize movement around the loop. Keep the pink positions in place.",
+  higher: "Play on G, B and high E up the neck. Check the fret numbers before you start.",
+};
 
 function saveView(setParams: (params: URLSearchParams) => void) {
   const url = new URL(window.location.href);
@@ -39,6 +48,10 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
   const [mood, setMood] = useState<string>(MOODS[0].id);
   const [variation, setVariation] = useState(0);
   const [custom, setCustom] = useState(createCustomProgression);
+  const [grip, setGrip] = useState<Grip>("original");
+  const [settings, setSettings] = useState<Omit<BandOptions, "meter" | "roots">>({
+    style: "blues", mix: { guide: "alternate", bass: true, drums: true }, countIn: true, length: "all",
+  });
   const customDraftOpened = useRef(false);
   const [selected, setSelected] = useState(0);
   const [adjustedSongBpm, setAdjustedSongBpm] = useState<number | null>(null);
@@ -47,17 +60,23 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
   const bpm = mode === "custom" ? custom.bpm : guided ? songBpm : freeBpm;
   const player = useProgressionPlayer();
   const tiles = useRef<(HTMLButtonElement | null)[]>([]);
-  const chart = useMemo(() => {
-    if (mode === "custom") return custom.steps.map(customChordStep);
-    if (mode === "song") return song.chart;
-  }, [mode, custom.steps, song.chart]);
+  const score = useMemo(() => {
+    if (mode === "custom") return scoreFromLesson({ chart: custom.steps.map(customChordStep) });
+    if (mode === "song") return scoreFromLesson(song);
+  }, [mode, custom.steps, song]);
   const voicingLevel = guided ? song.level : "advanced";
-  const progression = useMemo(() => chart ? chart.map(step => getSongChord(step, instrument, voicingLevel))
-    : getProgression(tonic, mood, variation, instrument), [chart, voicingLevel, instrument, tonic, mood, variation]);
-  const beats = useMemo(() => chart?.map(step => step.beats), [chart]);
+  const original = useMemo(() => score ? score.spans.map(span => getSongChord(span.chord, instrument, voicingLevel))
+    : getProgression(tonic, mood, variation, instrument), [score, voicingLevel, instrument, tonic, mood, variation]);
+  const guitar = instrument === "guitar";
+  const progression = useMemo(() => guitar ? voiceLoop(original, grip) : original, [original, guitar, grip]);
+  const meter = score?.meter.signature ?? "4/4";
+  const beats = useMemo(() => score?.spans.map(span => span.durationTicks / TICKS_PER_PULSE), [score]);
   const voices = useMemo(() => progression.map(chord => chord.strings.flatMap(string => string.midi === null ? [] : [string.midi])), [progression]);
   const current = player.playing ? player.activeIndex ?? selected : selected;
   const chord = progression[current];
+  const simple = player.playing && !player.cue;
+  const wraps = settings.length === "one" || (settings.length === "pair" && current !== selected);
+  const next = !simple && wraps ? selected : (current + 1) % progression.length;
 
   const stop = player.stop;
   const updateCustom = useCallback((next: CustomProgression, index?: number) => {
@@ -69,7 +88,7 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
   }, [stop]);
 
   useTiltStep(direction => {
-    if (!lookupOpen && !player.playing) setSelected(index => (index + direction + progression.length) % progression.length);
+    if (!lookupOpen && !player.playing && !player.starting) setSelected(index => (index + direction + progression.length) % progression.length);
   });
 
   function reset() {
@@ -103,9 +122,21 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
       else params.delete("instrument");
     });
   }
+  function playFrom(index: number, withBand: boolean) {
+    if (!guitar || !withBand) {
+      player.play(voices, instrument, bpm, index, beats);
+      return;
+    }
+    const roots = original.map((item, i) => score?.spans[i].chord.root ??
+      item.strings.find(string => string.midi !== null)!.midi! % 12);
+    player.play(voices, instrument, bpm, index, beats, {
+      ...settings, meter, roots, countIn: settings.countIn && !player.playing,
+    });
+  }
   function selectChord(index: number) {
     setSelected(index);
-    if (player.playing) player.play(voices, instrument, bpm, index, beats);
+    if (player.playing) playFrom(index, !simple);
+    else if (player.starting) player.stop();
   }
   function arrowKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next: number;
@@ -121,12 +152,12 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
     tiles.current[next]?.focus();
   }
   function stopAtCurrent() {
-    setSelected(current);
+    if (!player.cue || settings.length === "all") setSelected(current);
     player.stopLoop();
   }
   function toggleLoop() {
-    if (player.playing) stopAtCurrent();
-    else player.play(voices, instrument, bpm, selected, beats);
+    if (player.playing || player.starting) stopAtCurrent();
+    else playFrom(selected, guitar);
   }
   function changeTempo(value: number) {
     player.setTempo(value);
@@ -136,17 +167,17 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
   }
 
   const transport = <>
-    <div className={styles.transport}>
+    <div className={styles.transport} data-band={guitar && !lookupOpen}>
       {!lookupOpen && <button type="button" className={styles.play} onClick={toggleLoop}>
         <span className={player.playing ? styles.stopIcon : styles.playIcon} aria-hidden="true" />
-        {player.playing ? "Stop loop" : "Play loop"}
+        {player.playing ? "Stop loop" : player.starting ? "Cancel" : guitar ? "Play along" : "Play loop"}
       </button>}
       <label className={styles.metronome}>
         <input type="checkbox" checked={player.metronome} onChange={() => player.toggleMetronome(bpm)} />
         Metronome
       </label>
       <label className={styles.tempo}>Tempo <span>{bpm} BPM</span>
-        <input type="range" min={guided ? 40 : 50} max="160" value={bpm} aria-label="Tempo" aria-valuetext={`${bpm} beats per minute`}
+        <input type="range" min={mode === "free" ? 50 : 40} max="160" value={bpm} aria-label="Tempo" aria-valuetext={`${bpm} beats per minute`}
           onChange={event => changeTempo(Number(event.target.value))} />
       </label>
     </div>
@@ -169,6 +200,7 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
           <button type="button" aria-pressed={guided} onClick={() => chooseMode("song")}>Song library</button>
           <button type="button" aria-pressed={mode === "free"} onClick={() => chooseMode("free")}>Free generator</button>
           <button type="button" aria-pressed={mode === "custom"} onClick={() => chooseMode("custom")}>Custom loop</button>
+          {guitar && !lookupOpen && <a href="#play-along" className={styles.jump}>Play along ↓</a>}
         </div>
         <ProgressionsInstall />
       </div>
@@ -180,7 +212,7 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
           chooseSong(index);
           return SONGS[index].title;
         }} />}
-      {!lookupOpen && <div className={styles.workbench}>
+      {!lookupOpen && <div className={guitar ? styles.guitarBench : styles.workbench}>
         <section className={styles.composer} aria-label="Progression controls and playback">
           {guided ? <>
             <div className={`${styles.settings} ${styles.songPicker}`}>
@@ -205,7 +237,7 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
                 <a href={song.listenUrl} target="_blank" rel="noreferrer" className={styles.lessonLink}>Hear the recording</a>
               </div>
             </header>
-            <p className={styles.practiceCue}>{instrument === "guitar" ? level.guitarFocus : level.bassFocus}</p>
+            <p className={styles.practiceCue}>{!guitar ? level.bassFocus : grip === "original" ? level.guitarFocus : gripTips[grip]}</p>
           </> : mode === "custom" ? <CustomProgressionEditor value={custom} onChange={updateCustom}
             selectedIndex={current} onSelect={selectChord} draftOpened={customDraftOpened} /> : <><div className={styles.settings}>
             <label>Key<select value={tonic} onChange={event => { reset(); setTonic(Number(event.target.value)); }}>
@@ -220,7 +252,7 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
           </div>
           <div className={styles.scoreHeading}><h2>Your progression</h2><span>4 beats per chord</span></div>
           </>}
-          <p className={styles.help}>Tap a chord to hear it and see its fingering.</p>
+          <p className={styles.help}>{player.playing ? "Tap a chord to jump there." : "Tap a chord to hear it and see its fingering."}</p>
           <ol className={styles.score} data-count={progression.length} aria-label={mode === "custom" ? "Custom chords" : guided ? "Practice chords" : "Progression bars"}>
             {progression.map((item, index) => <li key={index}>
               <button type="button" ref={button => { tiles.current[index] = button; }} aria-pressed={current === index}
@@ -235,11 +267,19 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
               </button>
             </li>)}
           </ol>
-          {transport}
+          {!guitar && transport}
           {guided && <p className={styles.advanceCue}>{songIndex === SONGS.length - 1
             ? "Finish with two steady loops, then revisit a song or try the free generator."
             : "When you can play two loops without losing the beat, try the next song."}</p>}
         </section>
+        {guitar && <PlayAlong player={player} chords={progression} current={current} next={next}
+          start={selected} beats={beats} settings={settings} meter={meter} grip={grip}
+          onGrip={value => { player.stopLoop(); setGrip(value); }}
+          onSettings={value => {
+            setSettings(value);
+            player.configureBand(value.mix, value.style);
+          }}
+          onSimple={() => playFrom(selected, false)} transport={transport} />}
         <ChordShape chord={chord} instrument={instrument} level={guided ? level.id : undefined}
           position={beats ? `Chord ${current + 1} of ${progression.length} · ${beatLabel(beats[current])}` : `Bar ${current + 1} of ${progression.length}`} hear={() => {
           setSelected(current); player.preview(voices[current], instrument);

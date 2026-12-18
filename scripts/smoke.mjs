@@ -105,6 +105,12 @@ for (const path of ["/", "/guitar", "/bass", ...progressionPages, "/studio", "/p
       assert.match(body, /<h1\b[^>]*>Chord progressions<\/h1>/i);
       assert.ok(body.includes('href="/progressions/manifest.webmanifest"'));
       assert.ok(body.includes('href="/progressions/apple-touch-icon.png"'));
+      assert.equal(body.includes('aria-label="2D play along"'), instrument === "Guitar");
+      if (instrument === "Guitar") {
+        for (const option of ["Blues", "Neo-soul", "Funk", "Ambient", "Take turns", "Smooth", "Two chords"]) {
+          assert.ok(body.includes(">" + option + "</option>"), path + " should offer " + option);
+        }
+      }
       assert.match(body, new RegExp(`<button\\b[^>]*aria-pressed="true"[^>]*>${instrument}</button>`));
       if (url.searchParams.get("mode") === "free") {
         assert.ok(body.includes('aria-label="Progression bars"'));

@@ -69,12 +69,24 @@ test("drafts and named loops round-trip independently with tempo, updates and de
   assert.deepEqual(readCustomProgression(storage), loop);
 });
 
+test("custom tempo round-trips at 42 BPM and both ends of the practice range", () => {
+  const storage = deviceStorage();
+  for (const bpm of [40, 42, 160]) {
+    const loop = { ...createCustomProgression(), name: "Blues", bpm };
+    storeCustomDraft(storage, loop);
+    saveCustomProgression(storage, loop);
+    assert.deepEqual(readCustomProgression(storage), loop);
+    assert.deepEqual(readCustomProgression(storage, "Blues"), loop);
+  }
+});
+
 test("malformed local data is rejected without touching other saved loops or clearing the draft", () => {
   const storage = deviceStorage();
   const loop = createCustomProgression();
   saveCustomProgression(storage, { ...loop, name: "Chorus" });
   const invalid = [
-    { ...loop, bpm: 0 }, { ...loop, steps: [] }, { ...loop, steps: Array(17).fill(loop.steps[0]) },
+    { ...loop, bpm: 39 }, { ...loop, bpm: 161 }, { ...loop, bpm: 42.5 },
+    { ...loop, steps: [] }, { ...loop, steps: Array(17).fill(loop.steps[0]) },
     ...[{ root: 12 }, { beats: -1 }, { beats: 1.5 }, { quality: "seventh" }].map(change => ({
       ...loop, steps: [{ ...loop.steps[0], ...change }],
     })),

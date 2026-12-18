@@ -16,6 +16,8 @@ export interface SongLesson {
   section: string;
   practiceKey: number;
   practiceBpm?: number;
+  /** Written meter. Existing charts use four quarter-note pulses per bar by default. */
+  meter?: "4/4" | "12/8";
   keyLabel?: string;
   chart: SongStep[];
   arrangement: string;
@@ -235,6 +237,7 @@ export const SONGS: SongLesson[] = [
     id: "since-ive-been-loving-you", level: "advanced",
     title: "Since I’ve Been Loving You", artist: "Led Zeppelin",
     section: "12-bar blues · simplified rhythm guitar", practiceKey: 0, keyLabel: "C minor", practiceBpm: 42,
+    meter: "12/8",
     chart: [
       step("Cm", "i", 4), step("Fm", "iv", 4), step("Cm", "i", 8),
       step("Fm", "iv", 8), step("Cm", "i", 8),

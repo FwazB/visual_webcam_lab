@@ -3,7 +3,7 @@
 // Audio-scored practice with a tracked physical fretboard and hand overlay.
 // Visual position candidates stay independent of the lesson's target.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import Link from "next/link";
 import { useHandTracking } from "@/hooks/useHandTracking";
 import { useGuitarPitch } from "@/hooks/useGuitarPitch";
@@ -82,12 +82,59 @@ interface FretLabProps {
   profile: InstrumentProfile;
 }
 
-export default function FretLab({ profile }: FretLabProps) {
+type CameraProps = Pick<ComponentProps<typeof RealFretboardOverlay>, "profile" | "targetRef" | "pitch" | "compact"> & {
+  setCameraError: (message: string) => void;
+};
+
+// Keep video capture, hand inference and neck detection on the same lifetime.
+function FretCamera({ setCameraError, ...props }: CameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [webcamReady, setWebcamReady] = useState(false);
+  const { handsRef, handsUpdatedAtRef, isLoading: handsLoading, error: handsError, retry: retryHands } = useHandTracking(videoRef);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError("Camera unavailable. Audio practice and the fretboard still work.");
+      return;
+    }
+    let stream: MediaStream | null = null;
+    let cancelled = false;
+    navigator.mediaDevices
+      .getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: "user" }, audio: false })
+      .then((granted) => {
+        if (cancelled) {
+          granted.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        stream = granted;
+        video.srcObject = granted;
+        video.onloadeddata = () => setWebcamReady(true);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setCameraError(err instanceof Error && err.name === "NotAllowedError"
+          ? "Camera permission is blocked. Allow it in site settings to map your fretboard; audio practice still works."
+          : "Camera unavailable. Audio practice and the fretboard still work.");
+      });
+    return () => {
+      cancelled = true;
+      stream?.getTracks().forEach((track) => track.stop());
+      video.onloadeddata = null;
+      video.srcObject = null;
+    };
+  }, [setCameraError]);
+
+  return <RealFretboardOverlay {...props} videoRef={videoRef} handsRef={handsRef} handsUpdatedAtRef={handsUpdatedAtRef}
+    ready={webcamReady} trackingLoading={handsLoading} trackingError={handsError} onRetryHandTracking={retryHands} />;
+}
+
+export default function FretLab({ profile }: FretLabProps) {
   const cameraTargetRef = useRef<CameraTarget | null>(null);
   const boardCanvasRef = useRef<HTMLCanvasElement>(null);
   const boardContainerRef = useRef<HTMLDivElement>(null);
-  const [webcamReady, setWebcamReady] = useState(false);
+  const [cameraEnabled, setCameraEnabled] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [transportError, setTransportError] = useState<string | null>(null);
   const [shapeId, setShapeId] = useState(SHAPES[0].id);
@@ -95,7 +142,24 @@ export default function FretLab({ profile }: FretLabProps) {
   const [matchState, setMatchState] = useState<MatchState>("yellow");
   // Rendered client-only (dynamic import with ssr: false), so window exists.
   const [debug] = useState(() => new URLSearchParams(window.location.search).get("debug") === "1");
-  const [mode, setMode] = useState<"play" | "shapes" | "song">(() => new URLSearchParams(window.location.search).get("song") === SONGS[0].id ? "song" : "play");
+  const isGuitar = profile.id === "guitar-standard";
+  const showCamera = (!isGuitar || cameraEnabled) && !cameraError;
+  useEffect(() => {
+    if (!isGuitar || !cameraEnabled) return;
+    const stopCamera = () => setCameraEnabled(false);
+    const onVisibility = () => { if (document.hidden) stopCamera(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", stopCamera);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", stopCamera);
+    };
+  }, [cameraEnabled, isGuitar]);
+
+  const [mode, setMode] = useState<"play" | "shapes" | "song">(() => {
+    if (new URLSearchParams(window.location.search).get("song") === SONGS[0].id) return "song";
+    return isGuitar ? "shapes" : "play";
+  });
   const [barsPerChord, setBarsPerChord] = useState<1 | 2>(1);
   const song = SONGS[0];
   const chart = useMemo(() => withBarsPerChord(song, barsPerChord), [song, barsPerChord]);
@@ -110,7 +174,6 @@ export default function FretLab({ profile }: FretLabProps) {
   const scorerRef = useRef<SongScorer | null>(null);
   const lastSongNoteRef = useRef<{ chordTone: boolean; at: number } | null>(null);
 
-  const { handsRef, handsUpdatedAtRef, isLoading: handsLoading, error: handsError, retry: retryHands } = useHandTracking(videoRef);
   const pitch = useGuitarPitch(profile);
   const playPattern = useMemo(() => createHighwayPattern(profile), [profile]);
   const playChart = useMemo<SongChart>(() => ({
@@ -221,36 +284,6 @@ export default function FretLab({ profile }: FretLabProps) {
       pulseRef.current = { string: played.string, fret: played.fret, ok, at: performance.now() };
     });
   }, [pitch, profile, sendNoteHit]);
-
-  // Shared camera for hand inference and the physical fretboard overlay.
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    let stream: MediaStream | null = null;
-    let cancelled = false;
-    navigator.mediaDevices
-      .getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: "user" }, audio: false })
-      .then((granted) => {
-        if (cancelled) {
-          granted.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        stream = granted;
-        video.srcObject = granted;
-        video.onloadeddata = () => setWebcamReady(true);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setCameraError(err instanceof Error && err.name === "NotAllowedError"
-          ? "Camera permission is blocked. Allow it in site settings to map your fretboard; audio practice still works."
-          : "Camera unavailable. Audio practice and the fretboard still work.");
-      });
-    return () => {
-      cancelled = true;
-      stream?.getTracks().forEach((track) => track.stop());
-      video.srcObject = null;
-    };
-  }, []);
 
   // Render loop: song clock, step timers, audio score, lesson target and diagram.
   useEffect(() => {
@@ -380,23 +413,24 @@ export default function FretLab({ profile }: FretLabProps) {
     return () => cancelAnimationFrame(rafId);
   }, [profile, pitch.context, highway.gameRef]);
 
-  const status = cameraError
-    ? "Audio practice · camera unavailable"
-    : handsError
-      ? "Hand tracking unavailable · audio practice available"
-      : !webcamReady
-        ? "Starting video..."
-        : handsLoading
-          ? "Loading hand tracking..."
-          : mode === "play"
-            ? "Live play · follow the strings"
-            : mode === "song"
-            ? `${song.title} · ${song.key}`
-            : `${keyName} ${shape.name}`;
+  const status = mode === "play" ? "Live play · follow the strings"
+    : mode === "song" ? `${song.title} · ${song.key}` : `${keyName} ${shape.name}`;
   const currentVoicing = voicingFor(chart, profile, songChord.current);
   const nextVoicing = voicingFor(chart, profile, songChord.next);
   const loopBars = chart.sections[0].loop;
   const selectedDeviceLabel = pitch.devices.find((d) => d.deviceId === pitch.selectedDeviceId)?.label ?? "";
+  const boardTitle = mode === "song"
+    ? `${currentVoicing?.name ?? songChord.current} → ${nextVoicing?.name ?? songChord.next}`
+    : shapeTargets.map(({ string, fret }) => {
+      const label = string === 0 ? "Low E" : profile.stringLabels[string];
+      return `${label} ${fret === 0 ? "open" : `fret ${fret}`}`;
+    }).join(" · ");
+  const lessonBoard = (
+    <div ref={boardContainerRef} className="relative h-44 sm:h-56">
+      <canvas ref={boardCanvasRef} className="absolute inset-0 w-full h-full" role="img"
+        aria-label={`${profile.name} fretboard for ${status}. ${boardTitle}`} />
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 bg-black text-white overflow-y-auto flex flex-col">
@@ -471,8 +505,18 @@ export default function FretLab({ profile }: FretLabProps) {
           className={`rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${mode === value ? "bg-white text-black" : "text-zinc-400 hover:bg-white/10 hover:text-white"}`}>
           {value === "play" ? "Play along" : value === "shapes" ? "Shapes" : "Song practice"}
         </button>)}
+        {isGuitar && <button type="button" onClick={() => {
+          setCameraError(null);
+          setCameraEnabled(!showCamera);
+        }} className="ml-auto rounded-md border border-white/20 px-3 py-2 text-sm text-zinc-200 hover:bg-white/10">
+          {showCamera ? "Stop camera" : "Start camera"}
+        </button>}
       </div>
-      <div className={mode === "play" ? "grid min-w-0 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}>
+      {isGuitar && mode !== "play" && <section aria-label="Guitar lesson map" className="shrink-0 bg-zinc-950">
+        <h2 className="px-3 pt-2 text-sm font-medium">{boardTitle}</h2>
+        {lessonBoard}
+      </section>}
+      <div className={mode === "play" && showCamera ? "grid min-w-0 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}>
       {mode === "play" && <section className="min-w-0 bg-[#101524]" aria-label="Live play along">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
           <div><h2 className="text-xl font-semibold tracking-tight">{playPattern.name}</h2>
@@ -500,11 +544,8 @@ export default function FretLab({ profile }: FretLabProps) {
           playing={transport.playing} inputReady={audioRunning} preview={highway.preview} />
       </section>}
       <div className="relative min-w-0 bg-zinc-950">
-        <RealFretboardOverlay compact={mode === "play"}
-          profile={profile} videoRef={videoRef} handsRef={handsRef} handsUpdatedAtRef={handsUpdatedAtRef}
-          targetRef={cameraTargetRef} pitch={pitch} ready={webcamReady}
-          trackingLoading={handsLoading} trackingError={handsError} onRetryHandTracking={retryHands}
-        />
+        {showCamera && <FretCamera compact={mode === "play"} profile={profile} targetRef={cameraTargetRef}
+          pitch={pitch} setCameraError={setCameraError} />}
 
         {debug && (
           <div className="absolute top-3 right-3">
@@ -544,12 +585,10 @@ export default function FretLab({ profile }: FretLabProps) {
             </>
           )}
         </div>
-        <details>
+        {!isGuitar && <details>
           <summary className="cursor-pointer px-3 py-2 text-xs text-zinc-400">Lesson map · pitch scoring, estimated positions</summary>
-          <div ref={boardContainerRef} className="relative h-44 sm:h-56">
-            <canvas ref={boardCanvasRef} className="absolute inset-0 w-full h-full" />
-          </div>
-        </details>
+          {lessonBoard}
+        </details>}
         <div className="border-t border-white/5 px-3 py-2 space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {(["shapes", "song"] as const).map((m) => (
@@ -682,7 +721,7 @@ export default function FretLab({ profile }: FretLabProps) {
       </div>}
       {mode === "play" && <div className="border-t border-white/10 px-4 py-3 text-xs text-zinc-400">
         {cameraError && <p role="status" className="mb-2 text-amber-200">{cameraError}</p>}
-        <p>Numbers are frets. Lanes are strings. Pick single notes; the camera follows your hands while audio scores the run.</p>
+        <p>Numbers are frets. Lanes are strings. Pick single notes for pitch and timing feedback.</p>
         <details className="mt-2"><summary className="cursor-pointer py-1">Visual output settings</summary><TouchDesignerPanel bridge={touchDesigner} /></details>
       </div>}
     </div>

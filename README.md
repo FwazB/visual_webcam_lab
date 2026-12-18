@@ -23,15 +23,15 @@ a local research tool rather than a production accuracy claim.
 
 ## Routes
 
-- `/guitar` and `/bass`: live note highway with pitch/timing scoring, automatic
-  neck tracking and MediaPipe fingertip dots. Shapes and Song practice retain
-  the existing lesson and chord-loop tools.
+- `/guitar` opens a flat fretboard in Shapes. Song practice also shows the
+  board. **Play along** offers a timed note highway and remains the opening
+  view for `/bass`.
 - `/progressions` opens the guitar and bass song library, ordered from easy to
   advanced. Pick any song to hear the changes and see each fingering. Turn on
   **Metronome** to hear the selected BPM on its own or alongside the chord loop.
   Add the page to your Home Screen to launch directly into the library. **Free generator**
   (`/progressions?mode=free`) makes four-chord loops by key and mood. **Custom loop**
-  (`/progressions?mode=custom`) lets you choose chords, beat counts and tempo,
+  (`/progressions?mode=custom`) lets you choose chords, beat counts and tempo (40–160 BPM),
   then save the progression in this browser.
 - `/studio`: multitrack recorder for the guitar: record takes over a click,
   arrange and trim them, export a WAV.
@@ -57,8 +57,35 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000/guitar>, allow the camera, click **Connect guitar**
-and allow the microphone.
+Open <http://localhost:3000/guitar> to explore the fretboard. Choose **Connect
+guitar** for pitch scoring and allow the microphone. **Start camera** adds
+optional neck and hand tracking. Stopping the camera or hiding the guitar tab
+releases video capture.
+
+## Play along in Progressions
+
+Open [Since I’ve Been Loving You](/progressions?song=since-ive-been-loving-you)
+on guitar. Choose **Smooth**, **Two chords** and **Take turns**, then press
+**Play along**. Count four clicks at 42 BPM. Each click covers three eighth
+notes in 12/8. Listen to the guitar play Cm and Fm, then take its place on
+the repeat. Keep your ring finger on G at fret 5. Move B from 4 to 6 and
+high E from 3 to 4. Mute low E, A and D.
+
+The flat neck shows the current fingers, shared positions in pink and the
+next positions in dashed outlines. **Original** keeps the published chart
+shapes. **Easy**, **Smooth** and **Higher** use three-string voicings.
+Smooth minimizes fret travel around the chart, including the return to the
+first chord. The bass keeps the written root even when the guitar inverts it.
+
+Song, free and custom guitar loops use a local plucked-string model and
+synthesized drums. Switch between blues, neo-soul, funk and ambient on the
+next bar. Change tempo or mute bass, drums or guide guitar during playback.
+**Simple loop** plays each chord once per change across the whole chart.
+
+**Connect guitar** is optional. Use headphones and a direct input for timing
+feedback on individual picked notes during your turn. It checks the pitches
+in the displayed shape. It cannot identify a full strum or verify which string
+you played. Device latency can affect the estimate.
 
 ## AirPods on the website
 
@@ -112,7 +139,7 @@ Details and hardware limits: [Spark PEDAL guide](docs/spark-pedal.md).
 
 ## Trainer
 
-**Play along** opens a live note highway beside the camera. Six lanes represent
+**Play along** opens a live note highway. Six lanes represent
 standard guitar strings (four for bass); the number on each approaching note is
 the fret to play, with 0 meaning open. The built-in E-minor practice run moves
 one note per beat and repeats. It is a practice pattern, not a song transcription.
@@ -131,7 +158,7 @@ runs never substitute a wall clock for audio timing. Diagnostic test signals are
 run or preview, so they cannot earn points. **Shapes** and **Song practice** retain
 the existing free-practice and chord-loop tools.
 
-The main view shows your real instrument and live MediaPipe hand landmarks.
+The camera view shows your real instrument and live MediaPipe hand landmarks.
 Fretboard detection starts automatically when the camera is ready, then follows
 the detected neck as it moves. Video and fingertip dots stay live during the
 search; there is no frozen setup screen. A missed detection retries after a
@@ -201,8 +228,10 @@ assets. Authored worker/detector/tracker code remains in source control.
 Implementation references: [OpenCV feature matching and homography](https://docs.opencv.org/4.13.0/d1/de0/tutorial_py_feature_homography.html)
 and the [OpenCV.js distribution](https://github.com/TechStark/opencv-js).
 
-Lessons and songs are still scored from pitch alone. The collapsible **Lesson
-map** shows targets and estimated played positions. Each note pulses on it:
+Lessons and songs use pitch for scoring. The flat guitar board and the
+collapsible bass **Lesson map** show targets and estimated played positions.
+The guitar board keeps open strings in column 0 and adjusts its numbered
+fret range to the lesson. A played note in view pulses
 green when it was right, white otherwise. When a pitch exists in several
 places on the neck, the pulse is drawn at the matching target, or at the
 position nearest the current target.

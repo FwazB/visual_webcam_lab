@@ -18,6 +18,13 @@ export class BeatClock {
     return segment.beat + (at - segment.at) * segment.bpm / 60;
   }
 
+  /** Context seconds at a chart pulse, including negative count-in pulses. */
+  timeAtBeat(beat: number): number {
+    if (!this.segments.length) return 0;
+    const segment = this.segments.findLast((s) => s.beat <= beat) ?? this.segments[0];
+    return segment.at + (beat - segment.beat) * 60 / segment.bpm;
+  }
+
   setTempo(at: number, bpm: number): void {
     if (!Number.isFinite(bpm) || bpm <= 0 || !this.segments.length) return;
     const beat = this.beatsAt(at);

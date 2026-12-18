@@ -57,7 +57,7 @@ export function readCustomProgression(storage: Storage, savedName?: string): Cus
   if (raw === null) return null;
   const data = JSON.parse(raw);
   if (typeof data?.name !== "string" || data.name.length > MAX_NAME ||
-      (savedName !== undefined && data.name !== savedName) || !integer(data.bpm, 50, 160) ||
+      (savedName !== undefined && data.name !== savedName) || !integer(data.bpm, 40, 160) ||
       !Array.isArray(data.steps) || data.steps.length < 1 || data.steps.length > MAX_STEPS ||
       !data.steps.every(validStep)) {
     throw new Error("Invalid saved progression");

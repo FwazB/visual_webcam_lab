@@ -3,6 +3,9 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { IDLE_PLAYBACK, ProgressionPlayer } = require("../src/lib/progressions/player.ts");
 const { midiToHz } = require("../src/lib/instrument/pitch.ts");
+const { getSongChord } = require("../src/lib/progressions/music");
+const { SONGS } = require("../src/lib/progressions/songPath");
+const { scoreFromLesson, TICKS_PER_PULSE } = require("../src/lib/music/score");
 
 function audio(state = "running") {
   const oscillators = [];
@@ -42,6 +45,55 @@ function advanceAudio(t, ctx, until) {
     t.mock.timers.tick(40);
   }
 }
+
+test("the 12/8 lesson keeps its guitar, click and chord selection aligned over 100 loops", t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const ctx = audio();
+  const changes = [];
+  const player = new ProgressionPlayer(state => {
+    if (state.playing) changes.push(state.activeIndex);
+  }, () => ctx);
+  t.after(player.stop);
+  const lesson = SONGS.find(song => song.id === "since-ive-been-loving-you");
+  const score = scoreFromLesson(lesson);
+  const chords = score.spans.map(({ chord }) => getSongChord(chord, "guitar", lesson.level)
+    .strings.flatMap(string => string.midi === null ? [] : [string.midi]));
+  player.toggleMetronome(lesson.practiceBpm);
+  const origin = ctx.oscillators[0].startTime;
+  player.play(chords, "guitar", lesson.practiceBpm, 0, score.spans.map(s => s.durationTicks / TICKS_PER_PULSE));
+  const expectedTime = pulse => origin + pulse * 60 / 42;
+  advanceAudio(t, ctx, expectedTime(4800));
+
+  const clicks = ctx.oscillators.filter(o => !o.wave);
+  const strings = ctx.oscillators.filter(o => o.wave);
+  assert.equal(clicks.length, 4801);
+  clicks.forEach((click, pulse) => assert.ok(Math.abs(click.startTime - expectedTime(pulse)) < 1 / 48000));
+  const onsets = [0, 4, 8, 16, 24, 32, 36, 38, 40, 41, 42, 43, 44, 46];
+  assert.equal(changes.length, 100 * onsets.length + 1);
+  let index = 0;
+  changes.forEach((chord, i) => {
+    assert.equal(chord, i % onsets.length);
+    const pulse = Math.floor(i / onsets.length) * 48 + onsets[chord];
+    assert.equal(strings[index].startTime, clicks[pulse].startTime);
+    for (const midi of chords[chord]) assert.equal(strings[index++].frequency.value, midiToHz(midi));
+  });
+  assert.equal(strings.length, index);
+});
+
+test("changing tempo before the first attack preserves the downbeat and replaces queued voices", t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const ctx = audio();
+  const player = new ProgressionPlayer(() => {}, () => ctx);
+  t.after(player.stop);
+  player.play([[48], [50]], "bass", 120, 0, [1, 1]);
+  const first = ctx.oscillators[0];
+  ctx.currentTime = first.startTime / 2;
+  player.setTempo(60);
+  advanceAudio(t, ctx, first.startTime + 1);
+  assert.ok(first.disconnected);
+  const live = ctx.oscillators.filter(o => !o.disconnected);
+  assert.deepEqual(live.map(o => o.startTime), [first.startTime, first.startTime + 1]);
+});
 
 test("standalone metronome ticks once per beat, follows tempo changes and stops cleanly", t => {
   t.mock.timers.enable({ apis: ["setInterval"] });
@@ -385,4 +437,161 @@ test("hidden tabs, pagehide and unmount each release the hook's audio", t => {
   cleanup[0]();
   assert.equal(contexts[2].state, "closed");
   assert.ok(contexts.every(ctx => ctx.oscillators.every(o => o.disconnected)));
+});
+
+function sampledAudio() {
+  const ctx = audio();
+  ctx.sampleRate = 44100;
+  ctx.sources = [];
+  ctx.createBuffer = (_, length, rate) => ({ length, duration: length / rate,
+    copyToChannel(data) { this.data = data; } });
+  ctx.createBufferSource = () => {
+    const src = { connect(node) { this.output = node; node.gain.cancelScheduledValues = () => {}; return node; },
+      disconnect() { this.disconnected = true; },
+      start(at) { this.startTime = at; }, stop(at) { this.endTime = at; } };
+    ctx.sources.push(src);
+    return src;
+  };
+  return ctx;
+}
+
+const blues = {
+  meter: "12/8", roots: [0, 5, 7], style: "blues", length: "pair", countIn: true,
+  mix: { bass: true, drums: true, guide: "alternate" },
+};
+const grips = [[60, 63, 67], [60, 65, 68], [59, 62, 67]];
+
+test("Play along counts in once, trades two-chord passes, keeps the rhythm section and checks only solo notes", t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const ctx = sampledAudio();
+  let state;
+  const player = new ProgressionPlayer(s => { state = s; }, () => ctx);
+  t.after(player.stop);
+  player.play(grips, "guitar", 60, 0, [4, 4, 1], blues);
+  const first = ctx.oscillators[0].startTime;
+  for (let i = 0; i < 4; i++) {
+    advanceAudio(t, ctx, first + i + 0.1);
+    assert.equal(state.cue.count, i + 1);
+    assert.equal(player.checkNote(60, 0.01), null);
+    assert.equal(ctx.sources.length, 0);
+  }
+  const at = first + 4;
+  const atTime = time => ctx.sources.filter(s => Math.abs(s.startTime - time) < 0.06 && !s.disconnected);
+  advanceAudio(t, ctx, at + 0.2);
+  assert.equal(ctx.oscillators.length, 4);
+  assert.equal(state.cue.count, 0);
+  assert.equal(state.cue.guide, true);
+  assert.equal(state.activeIndex, 0);
+  assert.equal(atTime(at).length, 6); // three picked strings, bass, kick and hat
+  assert.equal(player.checkNote(60, 0.2), null);
+  advanceAudio(t, ctx, at + 4.2);
+  assert.equal(state.activeIndex, 1);
+  advanceAudio(t, ctx, at + 8.2);
+  assert.equal(state.activeIndex, 0);
+  assert.equal(state.cue.pass, 1);
+  assert.equal(state.cue.guide, false);
+  assert.equal(state.cue.remaining, 4);
+  assert.equal(atTime(at + 8).length, 3);
+  assert.equal(player.checkNote(60, 0.3), null, "no late credit for the guide");
+  assert.deepEqual(player.checkNote(60, 0.18), { match: true, index: 0, offsetMs: 20 });
+  assert.deepEqual(player.checkNote(61, 0.08), { match: false, index: 0, offsetMs: 120 });
+  advanceAudio(t, ctx, at + 11.9);
+  assert.equal(state.cue.remaining, 1);
+  advanceAudio(t, ctx, at + 12.06);
+  assert.equal(state.cue.remaining, 4);
+  assert.deepEqual(player.checkNote(65, 0.08), { match: true, index: 1, offsetMs: -20 });
+  assert.deepEqual(player.checkNote(65, 0.18), { match: false, index: 0, offsetMs: -120 });
+  assert.deepEqual(player.checkNote(65, 0.04), { match: true, index: 1, offsetMs: 20 });
+  advanceAudio(t, ctx, at + 16.1);
+  assert.deepEqual(player.checkNote(65, 0.23), { match: true, index: 1, offsetMs: -130 });
+  assert.equal(atTime(at + 16).length, 6);
+  assert.equal(state.cue.pass, 2);
+  assert.equal(state.cue.guide, true);
+  assert.equal(atTime(at)[0].buffer, atTime(at + 16)[0].buffer, "reuse the pluck on the next guide pass");
+  player.stop();
+  assert.equal(ctx.state, "closed");
+  assert.ok(ctx.sources.every(s => s.disconnected));
+  assert.equal(player.checkNote(60, 0), null);
+});
+
+test("live style and mixer changes replace upcoming attacks without restarting the passage", t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const ctx = sampledAudio();
+  let state;
+  const player = new ProgressionPlayer(s => { state = s; }, () => ctx);
+  t.after(player.stop);
+  player.play(grips, "guitar", 60, 1, [4, 4, 1], { ...blues, countIn: false });
+  const at = ctx.sources[0].startTime;
+  assert.equal(state.cue.count, 0);
+  assert.equal(state.activeIndex, 1);
+  advanceAudio(t, ctx, at + 3.95);
+  const future = ctx.sources.filter(s => s.startTime >= at + 4);
+  assert.equal(future.length, 6);
+  player.configureBand({ guide: "off", bass: false, drums: true }, "funk");
+  assert.ok(future.every(s => s.disconnected));
+  assert.equal(state.cue.style, "blues");
+  const live = () => ctx.sources.filter(s => !s.disconnected && s.startTime >= at + 4);
+  assert.equal(live().length, 2);
+  player.setTempo(120);
+  advanceAudio(t, ctx, at + 4.02);
+  assert.equal(live().length, 0, "replaced attacks now occur slightly earlier");
+  const downbeat = ctx.sources.filter(s => !s.disconnected && s.startTime > at + 3.95);
+  assert.equal(downbeat.length, 2);
+  assert.ok(downbeat.every(s => Math.abs(s.startTime - at - 3.975) < 1e-7));
+  assert.equal(state.cue.style, "funk");
+  assert.equal(state.activeIndex, 2);
+  player.configureBand({ guide: "always", bass: true, drums: true }, "funk");
+  advanceAudio(t, ctx, at + 4.55);
+  assert.equal(state.activeIndex, 1, "the repeated pair starts at the selected chord");
+  assert.equal(state.cue.guide, true);
+  assert.equal(state.cue.pass, 1);
+  assert.equal(ctx.sources.filter(s => !s.disconnected && Math.abs(s.startTime - at - 4.475) < 0.03).length, 6);
+});
+
+test("a modeled guitar preview sounds the exact frets, fades out and releases every voice", t => {
+  const ctx = sampledAudio();
+  const player = new ProgressionPlayer(() => {}, () => ctx);
+  t.after(player.stop);
+  player.preview(grips[0], "guitar");
+  assert.equal(ctx.sources.length, 3);
+  const { renderString } = require("../src/lib/music/strings");
+  ctx.sources.forEach((s, i) => {
+    const expected = renderString(grips[0][i], ctx.sampleRate, "open", "bright");
+    assert.ok(Buffer.from(s.buffer.data.buffer).equals(Buffer.from(expected.buffer)));
+    assert.ok(s.startTime < s.endTime);
+    assert.equal(s.output.levels.at(-1), 0);
+    s.onended();
+  });
+  assert.equal(ctx.state, "closed");
+});
+
+test("muting during a strum fades the guide and a tempo edit cannot extend it", t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const ctx = sampledAudio();
+  const player = new ProgressionPlayer(() => {}, () => ctx);
+  t.after(player.stop);
+  player.play(grips, "guitar", 60, 0, [4, 4, 4], { ...blues, countIn: false });
+  const strings = ctx.sources.slice(0, 3);
+  advanceAudio(t, ctx, strings[0].startTime + 0.15);
+  player.configureBand({ ...blues.mix, guide: "off" }, "blues");
+  player.setTempo(42);
+  for (const source of strings) {
+    assert.ok(!source.disconnected);
+    assert.ok(source.endTime > ctx.currentTime && source.endTime <= ctx.currentTime + 0.012);
+    assert.equal(source.output.levels.at(-1), 0);
+  }
+});
+
+test("simple guitar playback uses the same strings once per chord without a count or band", t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const ctx = sampledAudio();
+  const player = new ProgressionPlayer(() => {}, () => ctx);
+  t.after(player.stop);
+  player.play(grips, "guitar", 60, 0, [1, 1, 1]);
+  const start = ctx.sources[0].startTime;
+  advanceAudio(t, ctx, start + 1.6);
+  assert.equal(ctx.oscillators.length, 0);
+  assert.equal(ctx.sources.length, 6);
+  assert.equal(ctx.sources[3].startTime, start + 1);
+  assert.equal(ctx.sources[0].buffer, ctx.sources[3].buffer);
 });
