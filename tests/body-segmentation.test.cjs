@@ -31,7 +31,7 @@ function setup({ infer, create, close = () => {} } = {}) {
   };
   const loaded = { exports: {} };
   new Function("require", "module", "exports", "requestAnimationFrame", "cancelAnimationFrame", "performance", code)(
-    (name) => name === "react" ? react : name === "@mediapipe/tasks-vision" ? vision : { MEDIAPIPE_WASM_URL: "mock://vision" },
+    (name) => name === "react" ? react : name === "@mediapipe/tasks-vision" ? vision : require(name),
     loaded, loaded.exports,
     (callback) => { const id = ++nextFrame; frames.set(id, callback); return id; },
     (id) => frames.delete(id), { now: () => 100 },

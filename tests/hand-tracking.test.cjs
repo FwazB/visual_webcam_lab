@@ -6,7 +6,7 @@ const ts = require("typescript");
 
 // Execute the production hook with persistent refs, dependency-aware effects,
 // rerenders and a controlled animation clock. No camera or model is loaded.
-function setup(vision, video = null) {
+function setup(vision, video = makeVideo()) {
   const states = [];
   const refs = [];
   const effects = [];
@@ -21,6 +21,7 @@ function setup(vision, video = null) {
   let now = 0;
   let nextFrameId = 1;
   let value;
+  let imports = 0;
   const react = {
     useCallback(callback) { return callback; },
     useRef(initial) {
@@ -54,8 +55,8 @@ function setup(vision, video = null) {
   const loaded = { exports: {} };
   const requireMock = (name) => {
     if (name === "react") return react;
-    if (name === "@mediapipe/tasks-vision") return vision;
-    if (name === "@/lib/mediapipe") return { MEDIAPIPE_WASM_URL: "mock://vision" };
+    if (name === "@mediapipe/tasks-vision") { imports++; return vision; }
+    if (name === "@/lib/mediapipe") return require(name);
     throw new Error(`Unexpected import: ${name}`);
   };
   const requestFrame = (callback) => {
@@ -78,6 +79,7 @@ function setup(vision, video = null) {
   return {
     states,
     videoRef,
+    get imports() { return imports; },
     get value() { return value; },
     get now() { return now; },
     get pendingFrames() { return frames.size; },
@@ -115,7 +117,7 @@ function workingVision(detectForVideo, close = () => {}) {
 function handResult() {
   return {
     landmarks: [[{ x: 0.2, y: 0.3, z: -0.1 }]],
-    handednesses: [[{ categoryName: "Left", score: 0.94 }]],
+    handedness: [[{ categoryName: "Left", score: 0.94 }]],
   };
 }
 
@@ -123,6 +125,36 @@ function assertCleared(run) {
   assert.deepEqual(run.value.handsRef.current, []);
   assert.equal(run.value.handsUpdatedAtRef.current, -Infinity);
 }
+
+test("the hand and segmentation runtime matches the locked package and page policy", async () => {
+  const { MEDIAPIPE_WASM_URL } = require("../src/lib/mediapipe");
+  const version = require("../package-lock.json").packages["node_modules/@mediapipe/tasks-vision"].version;
+  assert.equal(require("../package.json").dependencies["@mediapipe/tasks-vision"], version);
+  assert.equal(MEDIAPIPE_WASM_URL, `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}/wasm`);
+  const policies = await require("../next.config.ts").default.headers();
+  const csp = policies.find(rule => rule.source === "/(.*)").headers.find(header => header.key === "Content-Security-Policy").value;
+  for (const directive of ["script-src", "connect-src"]) {
+    assert.ok(csp.split("; ").find(rule => rule.startsWith(directive + " ")).split(" ").includes(MEDIAPIPE_WASM_URL + "/"));
+  }
+});
+
+test("no vision bundle loads before the first camera frame or after unmount while waiting", async () => {
+  for (const unmount of [true, false]) {
+    const video = Object.assign(new EventTarget(), makeVideo(), { readyState: 0 });
+    const run = setup(workingVision(handResult), video);
+    await run.flush();
+    assert.equal(run.imports, 0);
+    assert.equal(run.pendingFrames, 0);
+    if (unmount) run.cleanup();
+    video.readyState = 2;
+    video.dispatchEvent(new Event("loadeddata"));
+    video.dispatchEvent(new Event("loadeddata"));
+    await run.flush();
+    assert.equal(run.imports, unmount ? 0 : 1);
+    assert.equal(run.pendingFrames, unmount ? 0 : 1);
+    run.cleanup();
+  }
+});
 
 test("failed WASM loading clears the spinner and exposes a safe error", async () => {
   let creates = 0;
@@ -230,6 +262,32 @@ test("a stalled frame expires and only a new frame can restore evidence", async 
   run.cleanup();
 });
 
+test("a ticking playback clock cannot confirm the same camera frame twice", async () => {
+  const video = makeVideo();
+  let present, calls = 0;
+  video.requestVideoFrameCallback = callback => { present = callback; return 7; };
+  video.cancelVideoFrameCallback = id => { assert.equal(id, 7); present = null; };
+  const run = setup(workingVision(() => { calls++; return handResult(); }), video);
+  await run.flush();
+  run.frame(50);
+  assert.equal(calls, 0);
+  present(100, { mediaTime: 0 });
+  run.frame(100);
+  video.currentTime = 0.05;
+  run.frame(150);
+  present(200, { mediaTime: 0 });
+  run.frame(200);
+  assert.equal(calls, 1);
+  run.frame(351);
+  assertCleared(run);
+  present(400, { mediaTime: 0.3 });
+  run.frame(400);
+  assert.equal(calls, 2);
+  assert.equal(run.value.handsUpdatedAtRef.current, 400);
+  run.cleanup();
+  assert.equal(present, null);
+});
+
 test("slow inference retains its observation time instead of appearing newly observed at completion", async () => {
   const video = makeVideo();
   let inferenceTimestamp;
@@ -300,6 +358,25 @@ test("successful empty inference removes earlier fingers but records fresh absen
   run.frame(130);
   assert.deepEqual(run.value.handsRef.current, []);
   assert.equal(run.value.handsUpdatedAtRef.current, 130);
+  run.cleanup();
+});
+
+test("three misses trigger one rotated palm search without extra inference or rotating the returned landmarks", async () => {
+  const video = makeVideo();
+  const rotations = [];
+  const found = handResult();
+  const run = setup(workingVision((_, timestamp, options) => {
+    rotations.push(options.rotationDegrees);
+    return rotations.length === 4 ? found : { landmarks: [] };
+  }), video);
+  await run.flush();
+  for (let i = 1; i <= 10; i++) {
+    video.currentTime = i / 30;
+    run.frame(i * 35);
+    if (i === 4) assert.equal(run.value.handsRef.current[0].landmarks, found.landmarks[0]);
+    else assert.equal(run.value.handsRef.current.length, 0);
+  }
+  assert.deepEqual(rotations, [0, 0, 0, 90, 0, 0, 0, 90, 0, 0]);
   run.cleanup();
 });
 

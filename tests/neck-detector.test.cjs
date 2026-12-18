@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const cv = require("@techstark/opencv-js");
 const { detectNeck } = require("../public/vision/neck-detector.js");
 const { makeNeckImage, warpImage, cover } = require("./fixtures/neck-images.cjs");
+const { createNeckGeometry, imageToNeck, neckToImage, nearbyStringGuide } = require("../src/lib/instrument/neckMapping");
 
 before(async () => {
   if (!cv.Mat) await new Promise((resolve) => { cv.onRuntimeInitialized = () => resolve(); });
@@ -69,6 +70,23 @@ function lineImage(kind) {
 test("finds an unequal-fret six-string neck from image pixels", () => {
   const image = makeNeckImage({ texture: false });
   checkProposal(image, detectNeck(cv, image.rgba, image.width, image.height));
+});
+
+test("tilted, mirrored fretboards keep the same string names when the detector reverses its rails", () => {
+  const base = makeNeckImage({ texture: false });
+  for (const mirror of [false, true]) {
+    const image = warpImage(cv, base, base.points.map((p, i) => ({
+      x: mirror ? base.width - 1 - p.x : p.x,
+      y: p.y + (i < 2 ? 20 : -20),
+    })));
+    const actual = createNeckGeometry(image.normalizedPoints);
+    const detected = createNeckGeometry(detectNeck(cv, image.rgba, image.width, image.height).points);
+    for (const string of [1, 2, 3, 4]) {
+      const tip = neckToImage(actual, { x: .5, y: string / 5 });
+      const onNeck = imageToNeck(detected, tip);
+      assert.equal(nearbyStringGuide(detected, onNeck, 6)?.string, string);
+    }
+  }
 });
 
 test("returns every supported visible wire beyond seven, retaining observed positions when mirrored", () => {

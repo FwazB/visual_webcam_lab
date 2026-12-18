@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { HandLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
-import { MEDIAPIPE_WASM_URL } from "@/lib/mediapipe";
+import type { HandLandmarker } from "@mediapipe/tasks-vision";
+import { MEDIAPIPE_WASM_URL, onVideoReady } from "@/lib/mediapipe";
 
 export interface NormalizedLandmark {
   x: number;
@@ -18,9 +18,6 @@ export interface HandDetection {
   /** Handedness classification score, not finger-position or contact confidence. */
   score: number;
 }
-
-/** Landmark indices of the index, middle, ring and pinky fingertips. */
-export const FINGERTIPS = [8, 12, 16, 20] as const;
 
 const MAX_OBSERVATION_AGE_MS = 250;
 
@@ -55,6 +52,8 @@ export function useHandTracking(videoRef: React.RefObject<HTMLVideoElement | nul
 
     async function init() {
       try {
+        const { FilesetResolver, HandLandmarker } = await import("@mediapipe/tasks-vision");
+        if (cancelled) return;
         const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL);
         if (cancelled) return;
 
@@ -66,6 +65,9 @@ export function useHandTracking(videoRef: React.RefObject<HTMLVideoElement | nul
           },
           runningMode: "VIDEO",
           numHands: 2,
+          // A curled fretting hand can hide the palm. Keep the separate
+          // landmark presence and tracking checks at their default thresholds.
+          minHandDetectionConfidence: 0.35,
         });
         if (cancelled) {
           release();
@@ -85,13 +87,14 @@ export function useHandTracking(videoRef: React.RefObject<HTMLVideoElement | nul
       }
     }
 
-    init();
+    const stopWaiting = onVideoReady(videoRef.current, init);
 
     return () => {
       cancelled = true;
+      stopWaiting?.();
       release();
     };
-  }, [delegate, attempt]);
+  }, [videoRef, delegate, attempt]);
 
   useEffect(() => {
     if (isLoading || error) return;
@@ -100,10 +103,20 @@ export function useHandTracking(videoRef: React.RefObject<HTMLVideoElement | nul
     let lastVideo: HTMLVideoElement | null = null;
     let lastSource: HTMLVideoElement["srcObject"] = null;
     let lastVideoTime = -Infinity;
+    let presentedTime = -Infinity;
+    let frameCallback: number | null = null;
+    let misses = 0;
+
+    function cancelFrame() {
+      if (frameCallback !== null) lastVideo?.cancelVideoFrameCallback(frameCallback);
+      frameCallback = null;
+      presentedTime = -Infinity;
+    }
 
     function clearHands() {
-      handsRef.current = [];
+      if (handsRef.current.length) handsRef.current = [];
       handsUpdatedAtRef.current = -Infinity;
+      misses = 0;
     }
 
     function detect() {
@@ -111,28 +124,44 @@ export function useHandTracking(videoRef: React.RefObject<HTMLVideoElement | nul
       const video = videoRef.current;
       const handLandmarker = handLandmarkerRef.current;
       const now = performance.now();
-      if (video && (video !== lastVideo || video.srcObject !== lastSource)) {
+      const source = video?.srcObject ?? null;
+      if (video !== lastVideo || source !== lastSource) {
+        cancelFrame();
         clearHands();
         lastVideo = video;
-        lastSource = video.srcObject;
+        lastSource = source;
         lastVideoTime = -Infinity;
       }
-      const source = video?.srcObject;
+      // On a live stream currentTime can advance between decoded frames.
+      // Keep RAF for immediate expiry and track changes even if decoding stalls.
+      if (video && typeof video.requestVideoFrameCallback === "function") {
+        if (frameCallback === null) {
+          frameCallback = video.requestVideoFrameCallback((_, frame) => {
+            presentedTime = frame.mediaTime;
+            frameCallback = null;
+          });
+        }
+      } else presentedTime = video?.currentTime ?? -Infinity;
       const sourceStopped = source && "getVideoTracks" in source
         && !source.getVideoTracks().some((track) => track.readyState === "live" && track.enabled && !track.muted);
       if (!video || !handLandmarker || video.readyState < 2 || video.paused || video.ended
         || !video.videoWidth || !video.videoHeight || !Number.isFinite(video.currentTime) || sourceStopped) {
+        presentedTime = -Infinity;
         clearHands();
-      } else if (video.currentTime !== lastVideoTime) {
-        lastVideoTime = video.currentTime;
+      } else if (Number.isFinite(presentedTime) && presentedTime !== lastVideoTime) {
+        lastVideoTime = presentedTime;
         try {
           // A slow synchronous model must not make an old frame appear fresh.
           const observedAt = performance.now();
-          const result = handLandmarker.detectForVideo(video, observedAt);
+          // After three misses try a sideways palm on the next frame only.
+          // MediaPipe maps back to sensor coordinates. Never run a second pass.
+          const sideways = misses === 3;
+          const result = handLandmarker.detectForVideo(video, observedAt, { rotationDegrees: sideways ? 90 : 0 });
+          misses = result.landmarks.length || sideways ? 0 : misses + 1;
           handsRef.current = result.landmarks.map((landmarks, i) => ({
             landmarks,
-            label: result.handednesses?.[i]?.[0]?.categoryName ?? "Unknown",
-            score: result.handednesses?.[i]?.[0]?.score ?? 0,
+            label: result.handedness?.[i]?.[0]?.categoryName ?? "Unknown",
+            score: result.handedness?.[i]?.[0]?.score ?? 0,
           }));
           handsUpdatedAtRef.current = observedAt;
         } catch {
@@ -154,6 +183,7 @@ export function useHandTracking(videoRef: React.RefObject<HTMLVideoElement | nul
     return () => {
       stopped = true;
       cancelAnimationFrame(rafId);
+      cancelFrame();
       clearHands();
     };
   }, [isLoading, error, videoRef, delegate]);

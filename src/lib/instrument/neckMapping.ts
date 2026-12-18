@@ -112,3 +112,20 @@ export function imageToNeck(calibration: NeckGeometry, point: NeckPoint): NeckPo
 export function neckToImage(calibration: NeckGeometry, point: NeckPoint): NeckPoint | null {
   return inUnitSquare(point) ? transform(calibration.neckToImageMatrix, point) : null;
 }
+
+/** A nearby guide in standard playing orientation (lowest string uppermost).
+ * Detector rail order can reverse on a mirrored or tilted neck. Keep the raw
+ * guide index for drawing, and use the upper rail to name the string. */
+export function nearbyStringGuide(geometry: NeckGeometry, neck: NeckPoint, stringCount: number) {
+  if (!inUnitSquare(neck) || !Number.isInteger(stringCount) || stringCount < 2) return null;
+  const [a, b, c, d] = geometry.points;
+  const dx = c.x + d.x - a.x - b.x;
+  const dy = c.y + d.y - a.y - b.y;
+  // An upright neck or inconsistent rail order gives no reliable top side.
+  if (Math.abs(dx) <= 0.25 * Math.abs(dy) || (b.y - a.y) * (d.y - c.y) <= 0) return null;
+  const across = neck.y * (stringCount - 1);
+  const nearest = Math.round(across);
+  // Leave the middle third between adjacent strings unassigned.
+  if (Math.abs(across - nearest) > 1 / 3) return null;
+  return { string: b.y > a.y ? nearest : stringCount - 1 - nearest, y: nearest / (stringCount - 1) };
+}

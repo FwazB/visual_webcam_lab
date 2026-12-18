@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { MEDIAPIPE_WASM_URL } from "./src/lib/mediapipe";
 
 // Security headers. The app loads MediaPipe WASM from cdn.jsdelivr.net and
 // models from storage.googleapis.com, runs an AudioWorklet from /worklets,
@@ -9,7 +10,7 @@ import type { NextConfig } from "next";
 // not allow JavaScript eval in the page; the pinned OpenCV worker has its own
 // restricted policy below because its bindings generate functions at startup.
 const isDev = process.env.NODE_ENV === "development";
-const mediaPipeRuntime = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/wasm/";
+const mediaPipeRuntime = `${MEDIAPIPE_WASM_URL}/`;
 const csp = [
   "default-src 'self'",
   `script-src 'self' blob: 'unsafe-inline' 'wasm-unsafe-eval' ${mediaPipeRuntime}${isDev ? " 'unsafe-eval'" : ""}`,

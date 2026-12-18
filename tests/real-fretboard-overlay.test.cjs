@@ -205,6 +205,7 @@ function find(run) {
   assert.ok(run.button("Pause neck tracking"));
 }
 const stringLines = run => run.lines.filter(line => line.color === "rgba(255,255,255,0.75)");
+const fingerGuides = run => run.lines.filter(line => line.color === "#67e8f9");
 const fretLines = run => run.lines.filter(line => line.color === "rgba(250,204,21,0.8)");
 
 function expandedReference(run) {
@@ -374,9 +375,137 @@ test("on-neck fingertips remain observations independent of lesson targets and h
   run.hear(60, 150);
   showHand(run, 150);
   run.frame(150);
-  assert.equal(run.readout("Seen"), "Seen · Index visible on neck");
+  assert.equal(run.readout("Seen"), "Seen · Index near A");
   assert.equal(run.readout("Heard"), "Heard · C4");
   assert.doesNotMatch(run.text, /Pitch fits|agrees|Near E fret/);
+  run.props.targetRef.current = null;
+  run.props.pitch.frameRef.current = null;
+  showHand(run, 200);
+  run.frame(200);
+  assert.equal(run.readout("Seen"), "Seen · Index near A");
+  run.cleanup();
+});
+
+test("a guide needs two distinct observations, follows the mirrored string and never moves the raw dot", () => {
+  const run = setup();
+  find(run);
+  showHand(run, 100);
+  run.frame(100);
+  run.frame(140);
+  assert.equal(fingerGuides(run).length, 0, "repainting one hand cannot establish a string");
+  showHand(run, 170);
+  run.frame(180);
+  const [guide] = fingerGuides(run);
+  assert.equal(fingerGuides(run).length, 1);
+  assert.equal(Math.round((guide.points[0].x + guide.points[1].x) / 2), 350);
+  assert.equal(Math.round(guide.points[0].y), 240);
+  assert.equal(run.marks.find(mark => mark.radius === 6).y, 250);
+  for (const time of [220, 260]) {
+    showHand(run, time, { x: .65, y: .42 }); // exactly between A and D
+    run.frame(time);
+    assert.equal(fingerGuides(run).length, 0);
+    assert.equal(run.readout("Seen"), "Seen · Index visible on neck");
+  }
+  for (const time of [300, 340]) {
+    showHand(run, time, { x: .65, y: .46 });
+    run.frame(time);
+    assert.equal(fingerGuides(run).length, time === 340 ? 1 : 0);
+  }
+  assert.equal(run.readout("Seen"), "Seen · Index near D");
+  run.cleanup();
+});
+
+for (const profile of [GUITAR_STANDARD, BASS_STANDARD]) {
+  test(`${profile.stringCount} strings follow perspective and reversed rails, including the outside strings`, () => {
+    const run = setup({ profile });
+    find(run);
+    run.frame(50);
+    const top = .32, bottom = .68;
+    const points = [{ x: .2, y: .74 }, { x: .2, y: .26 }, { x: .8, y: .62 }, { x: .8, y: .38 }];
+    for (const time of [100, 150]) {
+      run.trackPose(points, time);
+      showHand(run, time, { x: .5, y: top + .001 });
+      const hand = run.props.handsRef.current[0];
+      hand.score = 0.01; // handedness score isn't a per-tip confidence
+      hand.landmarks[4] = { x: .5, y: bottom, z: 0 };
+      hand.landmarks[12] = { x: .5, y: top + (bottom - top) / (profile.stringCount - 1), z: 0 };
+      hand.landmarks[16] = { x: .5, y: bottom - .001, z: 0 };
+      hand.landmarks[20] = { x: .5, y: top, z: NaN };
+      run.frame(time);
+    }
+    assert.equal(fingerGuides(run).length, 3);
+    assert.equal(run.readout("Seen"), profile === GUITAR_STANDARD
+      ? "Seen · Thumb on neck / Index near low E / Middle near A / Ring near high E"
+      : "Seen · Thumb on neck / Index near E / Middle near A / Ring near G");
+    run.cleanup();
+  });
+}
+
+test("a nearly upright neck retains dots without guessing which edge is the low string", () => {
+  const run = setup();
+  find(run);
+  run.frame(50);
+  for (const time of [100, 150]) {
+    run.trackPose([{ x: .4, y: .1 }, { x: .6, y: .11 }, { x: .38, y: .9 }, { x: .58, y: .91 }], time);
+    showHand(run, time, { x: .43, y: .5 });
+    run.frame(time);
+  }
+  assert.equal(fingerGuides(run).length, 0);
+  assert.equal(run.readout("Seen"), "Seen · Index visible on neck");
+  run.cleanup();
+});
+
+test("swapped hand order keeps each finger on its own guide and duplicate handedness suppresses estimates", () => {
+  const run = setup();
+  find(run);
+  showHand(run, 100, { x: .3, y: .38 });
+  const left = run.props.handsRef.current[0];
+  showHand(run, 100, { x: .7, y: .62 });
+  const right = run.props.handsRef.current[0];
+  right.label = "Right";
+  run.props.handsRef.current = [left, right];
+  run.frame(100);
+  run.props.handsRef.current = [right, left];
+  run.props.handsUpdatedAtRef.current = 150;
+  run.frame(150);
+  assert.equal(fingerGuides(run).length, 2);
+  assert.equal(run.readout("Seen"), "Seen · Index near B / Index near A");
+  right.label = "Left";
+  run.props.handsUpdatedAtRef.current = 200;
+  run.frame(200);
+  assert.equal(fingerGuides(run).length, 0);
+  assert.equal(run.marks.filter(mark => mark.radius === 6).length, 2);
+  run.cleanup();
+});
+
+test("string evidence resets on loss, a different hand, a reference replacement or a long observation gap", () => {
+  const run = setup();
+  find(run);
+  const observe = (time, count, label = "Left") => {
+    showHand(run, time);
+    run.props.handsRef.current[0].label = label;
+    run.frame(time);
+    assert.equal(fingerGuides(run).length, count, `at ${time}`);
+  };
+  observe(100, 0);
+  observe(150, 1);
+  observe(200, 0, "Right");
+  observe(250, 1, "Right");
+  run.props.handsRef.current = [];
+  run.frame(300);
+  observe(350, 0, "Right");
+  observe(400, 1, "Right");
+  observe(700, 0, "Right");
+  observe(750, 1, "Right");
+  const replacement = expandedReference(run);
+  run.neck.replacementRef.current = replacement;
+  run.trackPose(replacement.proposal.points, 800);
+  observe(800, 0, "Right");
+  observe(850, 1, "Right");
+  run.trackPose(null, 900);
+  observe(900, 0, "Right");
+  run.trackPose(replacement.proposal.points, 950);
+  observe(950, 0, "Right");
   run.cleanup();
 });
 

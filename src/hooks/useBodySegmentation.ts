@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { ImageSegmenter, FilesetResolver } from "@mediapipe/tasks-vision";
-import { MEDIAPIPE_WASM_URL } from "@/lib/mediapipe";
+import type { ImageSegmenter } from "@mediapipe/tasks-vision";
+import { MEDIAPIPE_WASM_URL, onVideoReady } from "@/lib/mediapipe";
 
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite";
@@ -38,6 +38,8 @@ export function useBodySegmentation(videoRef: React.RefObject<HTMLVideoElement |
 
     async function init() {
       try {
+        const { FilesetResolver, ImageSegmenter } = await import("@mediapipe/tasks-vision");
+        if (cancelled) return;
         const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL);
         if (cancelled) return;
 
@@ -64,17 +66,18 @@ export function useBodySegmentation(videoRef: React.RefObject<HTMLVideoElement |
       if (!cancelled) setIsLoading(false);
     }
 
-    init();
+    const stopWaiting = onVideoReady(videoRef.current, init);
 
     return () => {
       cancelled = true;
+      stopWaiting?.();
       mountedRef.current = false;
       stopSegmentation();
       const segmenter = segmenterRef.current;
       segmenterRef.current = null;
       try { segmenter?.close(); } catch { /* GPU resources may already be unavailable. */ }
     };
-  }, [stopSegmentation]);
+  }, [videoRef, stopSegmentation]);
 
   // Run segmentation loop
   const startSegmentation = useCallback(() => {

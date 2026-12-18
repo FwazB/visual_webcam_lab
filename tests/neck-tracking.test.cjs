@@ -261,6 +261,41 @@ test("tracking drops busy and duplicate video frames instead of building a queue
   run.cleanup();
 });
 
+test("each tick checks the camera once and live captures resize only changed dimensions", () => {
+  const run = setup();
+  const first = run.startTracking();
+  run.reply(first, { type: "pose", status: "tracking", points });
+  let reads = 0;
+  run.video.srcObject.getVideoTracks = () => { reads++; return run.tracks; };
+  const canvas = run.canvases[0], writes = [];
+  for (const key of ["width", "height"]) {
+    let size = canvas[key];
+    Object.defineProperty(canvas, key, {
+      get: () => size,
+      set: value => { writes.push([key, value]); size = value; },
+    });
+  }
+  run.tick(10, 1.2);
+  run.tick(70, 1.3);
+  assert.equal(reads, 2);
+  assert.equal(canvas.draws.length, 2);
+  assert.deepEqual(writes, []);
+  run.reply(run.operations().at(-1), { type: "pose", status: "tracking", points });
+  run.video.videoHeight = 1440;
+  run.tick(70, 1.4);
+  assert.equal(reads, 4, "the worker reply and camera change each require a fresh check");
+  assert.equal(run.hook.poseRef.current, null);
+  const detect = run.operations().at(-1);
+  assert.equal(detect.type, "detect");
+  run.reply(detect, { type: "detected", proposal });
+  run.hook.seed(points);
+  run.video.currentTime = 1.5;
+  run.reply(run.operations().at(-1), { type: "seeded", status: "tracking", points });
+  assert.deepEqual(writes, [["height", 720]]);
+  assert.deepEqual(canvas.draws.at(-1), [run.video, 0, 0, 960, 720]);
+  run.cleanup();
+});
+
 test("live pose expires without another reply or animation frame", () => {
   const run = setup();
   const frame = run.startTracking();

@@ -219,21 +219,23 @@ export function useNeckTracking(
       return next;
     }
 
-    function capture(frozen: boolean): NeckSnapshot | null {
-      const current = checkSource();
+    function capture(frozen: boolean, current = checkSource()): NeckSnapshot | null {
       if (!current.usable || !current.video) return null;
       const canvas = frozen ? document.createElement("canvas") : liveCanvas;
       const scale = Math.min(1, 960 / current.width, 960 / current.height);
-      canvas.width = Math.max(1, Math.round(current.width * scale));
-      canvas.height = Math.max(1, Math.round(current.height * scale));
+      const width = Math.max(1, Math.round(current.width * scale));
+      const height = Math.max(1, Math.round(current.height * scale));
+      // Assigning even an unchanged dimension resets the drawing buffer.
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
       const context = canvas.getContext("2d", { willReadFrequently: true });
       if (!context) throw new Error("Camera image readback is unavailable.");
       // Preserve the acquisition time, including any synchronous draw/readback delay.
       const capturedAt = performance.now();
       const mediaTime = current.video.currentTime;
-      context.drawImage(current.video, 0, 0, canvas.width, canvas.height);
-      const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
-      const frame: NeckSnapshot = { canvas, width: canvas.width, height: canvas.height, rgba, capturedAt, mediaTime,
+      context.drawImage(current.video, 0, 0, width, height);
+      const rgba = context.getImageData(0, 0, width, height).data;
+      const frame: NeckSnapshot = { canvas, width, height, rgba, capturedAt, mediaTime,
         camera: { video: current.video, source: current.object, track: current.tracks[0] ?? null,
           width: current.width, height: current.height } };
       frameExclusions.set(frame, exclusions(capturedAt));
@@ -280,12 +282,11 @@ export function useNeckTracking(
       send(operation);
     }
 
-    function sample(now: number) {
-      const current = checkSource();
+    function sample(now: number, current: Source) {
       if (!enabled || !active || !current.usable || !current.video || flight || pending || !ready) return;
       if (now - lastSampleAt < FRAME_INTERVAL_MS || current.video.currentTime === lastMediaTime) return;
       try {
-        const frame = capture(false);
+        const frame = capture(false, current);
         if (!frame) return;
         lastSampleAt = frame.capturedAt;
         lastMediaTime = frame.mediaTime;
@@ -297,7 +298,7 @@ export function useNeckTracking(
       }
     }
 
-    function freeze(): boolean {
+    function freeze(current?: Source): boolean {
       if (disposed) return false;
       enabled = true;
       advanceEpoch();
@@ -305,7 +306,7 @@ export function useNeckTracking(
       setError(null);
       setStatus("idle");
       try {
-        const snapshot = capture(true);
+        const snapshot = capture(true, current);
         if (!snapshot) { awaitingProposal = false; setError("Wait for a live camera image, then try again."); return false; }
         if (!worker && !startWorker()) return false;
         snapshotRef.current = snapshot;
@@ -317,8 +318,8 @@ export function useNeckTracking(
       }
     }
 
-    function find() {
-      if (!freeze()) return;
+    function find(current?: Source) {
+      if (!freeze(current)) return;
       awaitingProposal = false;
       lastSearchMediaTime = snapshotRef.current!.mediaTime;
       pending = { type: "detect", epoch, frame: snapshotRef.current! };
@@ -326,12 +327,11 @@ export function useNeckTracking(
       flush();
     }
 
-    function search(now: number) {
-      const current = checkSource();
+    function search(now: number, current: Source) {
       if (!enabled || terminalError || !ready || flight || pending || awaitingProposal || !current.usable || !current.video
         || now < nextSearchAt || current.video.currentTime === lastSearchMediaTime) return;
       if (active && (lostSince === null || now - lostSince < REACQUIRE_MS)) return;
-      find();
+      find(current);
     }
 
     function markLost() {
@@ -418,7 +418,7 @@ export function useNeckTracking(
           if (!completed || data.epoch !== completed.epoch || data.frameId !== completed.frameId) return;
           flight = null;
           clearTimeout(operationTimer);
-          checkSource();
+          const current = checkSource();
           if (data.epoch !== epoch) { flush(); return; }
           if (data.capturedAt !== completed.frame.capturedAt || data.mediaTime !== completed.frame.mediaTime) {
             if (completed.type !== "frame") fail("Fretboard tracking returned a mismatched camera frame. Looking for a fresh image.");
@@ -452,7 +452,7 @@ export function useNeckTracking(
             lastMediaTime = completed.frame.mediaTime;
             lastSampleAt = -Infinity;
             setStatus("searching");
-            sample(performance.now());
+            sample(performance.now(), current);
           } else if (completed.type === "frame" && data.type === "pose") {
             const points = pointsFrom(data.points);
             if (data.replacement !== undefined) {
@@ -504,8 +504,8 @@ export function useNeckTracking(
       }
       const current = checkSource();
       if (enabled && !worker && !terminalError && current.usable) startWorker();
-      search(now);
-      sample(now);
+      search(now, current);
+      sample(now, current);
       raf = requestAnimationFrame(tick);
     }
     raf = requestAnimationFrame(tick);

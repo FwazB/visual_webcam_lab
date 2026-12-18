@@ -10,7 +10,7 @@ import { useHeadMotion } from "@/lib/headMotion";
 import { headTiltAmount } from "@/lib/headMotionGestures";
 import { cameraViewport, imageToCamera } from "@/lib/instrument/cameraCoordinates";
 import { readHeardMidi } from "@/lib/instrument/neckEvidence";
-import { createNeckGeometry, imageToNeck, neckToImage, type NeckGeometry, type NeckPoint } from "@/lib/instrument/neckMapping";
+import { createNeckGeometry, imageToNeck, nearbyStringGuide, neckToImage, type NeckGeometry, type NeckPoint } from "@/lib/instrument/neckMapping";
 
 export interface CameraTarget { string: number; fret: number; midi: number }
 
@@ -31,6 +31,16 @@ interface Props {
 type CameraIdentity = NeckCameraIdentity;
 interface FretSegment { a: NeckPoint; b: NeckPoint }
 interface Reference { camera: CameraIdentity; frets: FretSegment[] }
+interface Placement {
+  handIndex: number;
+  label: string;
+  index: number;
+  name: string;
+  neck: NeckPoint;
+  guide: ReturnType<typeof nearbyStringGuide>;
+  stable: boolean;
+}
+interface Observation { at: number; reference: Reference; profile: InstrumentProfile; placements: Placement[] }
 const FINGERS = [{ index: 4, name: "Thumb" }, { index: 8, name: "Index" }, { index: 12, name: "Middle" },
   { index: 16, name: "Ring" }, { index: 20, name: "Little" }];
 const HAND_CONNECTIONS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
@@ -54,6 +64,36 @@ function cameraAvailable(camera: CameraIdentity | null): boolean {
 function validPoint(point: { x: number; y: number; z?: number } | undefined): point is NeckPoint {
   return !!point && Number.isFinite(point.x) && Number.isFinite(point.y) && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1
     && (point.z === undefined || Number.isFinite(point.z));
+}
+
+function placeFingers(hands: HandDetection[], geometry: NeckGeometry, profile: InstrumentProfile, at: number, previous?: Observation) {
+  const placements: Placement[] = [];
+  for (const [handIndex, hand] of hands.entries()) {
+    // MediaPipe may reorder hands between frames. An ambiguous identity can't confirm a guide.
+    const unique = !hands.some(other => other !== hand && other.label === hand.label);
+    for (const { index, name } of FINGERS) {
+      const tip = hand.landmarks[index];
+      const neck = validPoint(tip) && imageToNeck(geometry, tip);
+      if (!neck) continue;
+      const guide = index !== 4 && unique ? nearbyStringGuide(geometry, neck, profile.stringCount) : null;
+      // Repainting one camera frame cannot corroborate itself.
+      const stable = !!guide && !!previous && previous.placements.some(p =>
+        p.label === hand.label && p.index === index && p.guide?.string === guide.string
+        && (p.stable || at > previous.at));
+      placements.push({ handIndex, label: hand.label, index, name, neck, guide, stable });
+    }
+  }
+  return placements;
+}
+
+function describeFingers(placements: Placement[], profile: InstrumentProfile) {
+  if (!placements.some(p => p.stable)) return `${placements.map(p => p.name).join(" / ")} visible on neck`;
+  return placements.map(({ name, stable, guide }) => {
+    if (!stable || !guide) return `${name} on neck`;
+    const label = profile.stringLabels[guide.string];
+    const string = label === "e" ? "high E" : label === "E" && profile.stringCount === 6 ? "low E" : label;
+    return `${name} near ${string}`;
+  }).join(" / ");
 }
 
 function referenceFromProposal(proposal: NeckProposal, camera: CameraIdentity): Reference {
@@ -84,6 +124,9 @@ export default function RealFretboardOverlay({
   const observedCameraRef = useRef<CameraIdentity | null>(null);
   const cameraWasLiveRef = useRef(false);
   const blockedHandsThroughRef = useRef(-Infinity);
+  const observationRef = useRef<Observation | null>(null);
+  const geometryRef = useRef<NeckGeometry | null>(null);
+  const lastPoseRef = useRef<typeof neck.poseRef.current>(null);
 
   function updateReference(next: Reference | null) {
     referenceRef.current = next;
@@ -161,37 +204,44 @@ export default function RealFretboardOverlay({
       const poseAge = pose ? clock - pose.capturedAt : Infinity;
       let geometry: NeckGeometry | null = null;
       if (drawingReference && !changed && neck.status === "tracking" && pose && poseAge >= 0 && poseAge <= 250) {
-        try { geometry = createNeckGeometry(pose.points); } catch { /* An invalid pose never draws a grid. */ }
+        if (pose !== lastPoseRef.current) {
+          lastPoseRef.current = pose;
+          try { geometryRef.current = createNeckGeometry(pose.points); } catch { geometryRef.current = null; }
+        }
+        geometry = geometryRef.current;
       }
       // Inference timestamps use performance.now(), which can be later than RAF's timestamp.
       const handAgeMs = clock - handsUpdatedAtRef.current;
       const handsFresh = live && !trackingLoading && !trackingError && handAgeMs >= 0 && handAgeMs <= 250
         && handsUpdatedAtRef.current > blockedHandsThroughRef.current;
       const hands = handsFresh ? handsRef.current : [];
-      const synchronized = !!pose && Math.abs(pose.capturedAt - handsUpdatedAtRef.current) <= 100;
-      const placements = hands.flatMap((hand, handIndex) => FINGERS.flatMap(finger => {
-        const point = hand.landmarks[finger.index];
-        return geometry && synchronized && validPoint(point) && imageToNeck(geometry, point)
-          ? [{ handIndex, index: finger.index, name: finger.name, point }] : [];
-      }));
+      const at = handsUpdatedAtRef.current;
+      let placements: Placement[] = [];
+      if (geometry && drawingReference && hands.length && pose && Math.abs(pose.capturedAt - at) <= 100) {
+        const prior = observationRef.current;
+        const continuous = prior && prior.reference === drawingReference && prior.profile === profile
+          && at >= prior.at && at - prior.at <= 150;
+        placements = placeFingers(hands, geometry, profile, at, continuous ? prior : undefined);
+        observationRef.current = { at, reference: drawingReference, profile, placements };
+      } else observationRef.current = null;
       const frame = pitch.frameRef.current;
       const audioAgeMs = pitch.context && frame ? (pitch.context.currentTime - frame.t) * 1000 : Infinity;
       const heardMidi = readHeardMidi({ audioFrame: frame, audioAgeMs,
         audioRunning: pitch.status === "running" && pitch.context?.state === "running",
         gateDb: pitch.tuning.gateDb, clarityThreshold: pitch.tuning.clarityThreshold });
-      const names = [...new Set(placements.map(placement => placement.name))];
       const target = targetRef.current;
       const next = {
-        seen: names.length ? `${names.join(" / ")} visible on neck` : hands.length ? "Hand landmarks visible" : "No fresh hands visible",
+        seen: placements.length ? describeFingers(placements, profile) : hands.length ? "Hand landmarks visible" : "No fresh hands visible",
         heard: heardMidi !== null ? midiToName(heardMidi) : pitch.status === "running" ? "Waiting for a clear note" : "Connect guitar",
         detail: geometry
-          ? "Cyan fingertips overlap the neck in the camera image · string contact is not measured."
+          ? "Cyan bars mark nearby strings · string contact is not measured."
           : neck.status === "paused" ? "Neck tracking paused · hand landmarks remain live."
             : neck.status === "error" ? "Neck tracking stopped · retry neck tracking. Hand landmarks remain live."
               : "Looking for visible frets · hand landmarks remain live.",
         target: target ? `${midiToName(target.midi)} · ${profile.stringLabels[target.string]} ${target.fret === 0 ? "open" : `fret ${target.fret}`}` : "",
       };
-      setReadout(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+      setReadout(previous => previous.seen === next.seen && previous.heard === next.heard
+        && previous.detail === next.detail && previous.target === next.target ? previous : next);
       const surface = surfaceRef.current, canvas = canvasRef.current;
       if (!surface || !canvas) return;
       const w = surface.clientWidth, h = surface.clientHeight, dpr = window.devicePixelRatio || 1;
@@ -242,6 +292,11 @@ export default function RealFretboardOverlay({
           line(a, b, "rgba(0,0,0,0.55)", 3.5);
           line(a, b, "rgba(250,204,21,0.8)", 1.5);
         }
+        for (const { stable, guide, neck } of placements) {
+          if (!stable || !guide) continue;
+          line(neckToImage(geometry, { x: Math.max(0, neck.x - 0.04), y: guide.y }),
+            neckToImage(geometry, { x: Math.min(1, neck.x + 0.04), y: guide.y }), "#67e8f9", 4);
+        }
       }
       hands.forEach((hand, handIndex) => {
         for (const [a, b] of HAND_CONNECTIONS) {
@@ -249,8 +304,8 @@ export default function RealFretboardOverlay({
         }
         hand.landmarks.forEach((point, index) => {
           if (!validPoint(point)) return;
-          const onNeck = placements.some(placement => placement.handIndex === handIndex && placement.index === index);
-          const fingertip = FINGERS.find(finger => finger.index === index);
+          const fingertip = FINGERS.some(finger => finger.index === index);
+          const onNeck = fingertip && placements.some(placement => placement.handIndex === handIndex && placement.index === index);
           const color = onNeck ? "#67e8f9" : "#c4b5fd";
           dot(point, onNeck ? 6 : fingertip ? 4 : 2.5, color);
         });
@@ -260,6 +315,11 @@ export default function RealFretboardOverlay({
     return () => cancelAnimationFrame(raf);
   }, [reference, ready, trackingLoading, trackingError, handsRef, handsUpdatedAtRef, targetRef, pitch, profile, videoRef, neck]);
 
+  const details = <>
+    <p role="status" className="text-zinc-300">{trackingError ?? readout.detail}</p>
+    <p className="mt-1">White = {profile.stringCount}-string guide · yellow = outline and observed frets · purple = hands · cyan = fingertips over the neck</p>
+    <p className="mt-1">String names assume standard tuning with low E on top. The outline can grow as more frets appear. Fret numbers remain unknown.</p>
+  </>;
   return (
     <div className="flex flex-col bg-zinc-950">
       <div className="border-b border-white/10 bg-zinc-950 px-3 py-3 text-sm">
@@ -286,20 +346,13 @@ export default function RealFretboardOverlay({
           ? { fontSize: `${0.75 + 1.25 * hintEmphasis}rem`, lineHeight: 1.3 } : undefined}>
           Target · {readout.target}
         </p>}
-        <p><span className="text-zinc-400">Seen</span> · {trackingError ? "Tracking unavailable" : trackingLoading ? "Loading hand tracking…" : readout.seen}</p>
+        <p><span className="text-zinc-400">Seen</span> · {trackingError ? "Tracking unavailable"
+          : trackingLoading ? ready ? "Loading hand tracking…" : "Waiting for camera" : readout.seen}</p>
         {trackingError && onRetryHandTracking && <button type="button" onClick={onRetryHandTracking} className="mt-2 rounded-md bg-white/10 px-3 py-2 text-xs hover:bg-white/20">Retry hand tracking</button>}
         <p className="mt-1"><span className="text-zinc-400">Heard</span> · {readout.heard}</p>
-        {compact ? <details className="mt-2 text-xs text-zinc-400"><summary className="cursor-pointer">Tracking details</summary>
-          <p role="status" className="mt-1">{trackingError ?? readout.detail}</p>
-          <p className="mt-1">Yellow outline and observed frets · white string guides · purple hands · cyan fingertips over the neck.</p>
-          <p className="mt-1">The outline can grow as more frets become visible.</p>
-          <p className="mt-1">Fret numbers and string pitches are not inferred from the camera.</p>
-        </details> : <>
-          <p role="status" className="mt-2 text-xs text-zinc-300">{trackingError ?? readout.detail}</p>
-          <p className="mt-1 text-[11px] text-zinc-400">White = {profile.stringCount}-string guide · yellow = outline and observed frets · purple = hand landmarks · cyan = fingertips over the neck</p>
-          <p className="mt-1 text-[11px] text-zinc-400">The outline can grow as more frets become visible.</p>
-          <p className="mt-1 text-[11px] text-zinc-500">Fret numbers and string pitches are not inferred from this camera outline.</p>
-        </>}
+        {compact ? <details className="mt-2 text-xs text-zinc-400"><summary className="mb-1 cursor-pointer">Tracking details</summary>
+          {details}
+        </details> : <div className="mt-2 text-xs text-zinc-400">{details}</div>}
       </div>
     </div>
   );
