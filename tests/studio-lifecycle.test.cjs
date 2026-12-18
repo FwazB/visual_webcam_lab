@@ -69,6 +69,22 @@ test("Studio releases microphone permission granted after unmount", async () => 
   assert.equal(run.updates, updates);
 });
 
+test("switching to Biotron cancels a pending microphone connection and releases later grants", async () => {
+  const run = hookHarness();
+  run.engine.detachInput = () => { run.engine.hasInput = false; };
+  run.hook.selectDevice("input");
+  await flush();
+  run.hook.disconnectInput();
+  const late = stream();
+  run.requests[0].resolve(late);
+  await flush();
+  assert.equal(late.stopped(), 1);
+  assert.equal(run.engine.attached.length, 0);
+  assert.equal(run.states[0], "off");
+  assert.equal(run.hook.getConnectedDeviceId(), null);
+  run.cleanup();
+});
+
 test("Studio creates audio in the click before discovery and rejects late enumeration after unmount", async () => {
   const enumeration = deferred();
   const run = hookHarness({ enumeration });
@@ -300,7 +316,7 @@ function componentHarness(options = {}) {
   const values = {
     ...projectModel,
     mountedRef: { current: true }, projectGenerationRef: { current: 0 }, transportRequestRef: { current: 0 }, restoreRef: { current: null }, resettingRef: { current: false },
-    project: projectModel.emptyProject(), armedTrackId: null,
+    project: projectModel.emptyProject(), armedTrackId: null, biotron: !!options.biotron,
     getLatencyMs: id => options.getLatencyMs ? options.getLatencyMs(id) : options.latency?.value ?? null, countIn: false,
     recordingRef: { current: null }, engineRef: { current: engine },
     dragRef: { current: null }, previewRef: { current: null },
@@ -560,6 +576,41 @@ test("recording reads the current input compensation after audio resume", async 
   resume.resolve();
   await pending;
   assert.equal(recordedLatency, 0);
+  run.unmount();
+});
+
+test("Biotron record requires its own instrument, never asks for a mic or reuses guitar latency", async () => {
+  const run = componentHarness({ biotron: true, latency: { value: 127 } });
+  run.values.studio.connect = () => assert.fail("Biotron must not request microphone access");
+  for (const hasInput of [false, true]) {
+    run.engine.hasInput = hasInput;
+    await run.record();
+    assert.match(run.notices.at(-1), /Connect Biotron/);
+    assert.equal(run.events.includes("record"), false);
+    assert.equal(run.actions.length, 0);
+  }
+  run.engine.hasInstrument = true;
+  let take;
+  run.engine.record = (at, project, buffers, options, latency) => { take = { project, latency }; };
+  await run.record();
+  assert.equal(take.latency, 0);
+  assert.equal(take.project.tracks[0].name, "Biotron");
+  assert.equal(run.values.recordingRef.current.trackId, take.project.tracks[0].id);
+  run.unmount();
+});
+
+test("losing MIDI during resume cancels a take before creating a track", async () => {
+  const resume = deferred();
+  const run = componentHarness({ biotron: true, resume });
+  run.engine.hasInstrument = true;
+  const pending = run.record();
+  await flush();
+  run.engine.hasInstrument = false;
+  resume.resolve();
+  await pending;
+  assert.equal(run.events.includes("record"), false);
+  assert.equal(run.actions.length, 0);
+  assert.match(run.notices.at(-1), /MIDI input disconnected/);
   run.unmount();
 });
 

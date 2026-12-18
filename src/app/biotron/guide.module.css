@@ -1,0 +1,96 @@
+/* The instruments lock the viewport. Let the guide and its chapter links scroll. */
+:global(html):has(.page), :global(body):has(.page) { height: auto; overflow: visible; }
+.page {
+  --paper: #e6f5da;
+  --ink: #123c33;
+  --body: #305448;
+  --line: #aecdb2;
+  --accent: #ff9865;
+  --light: #f5f9df;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+.page ::selection { background: var(--accent); color: var(--ink); }
+.page :is(a, button, summary):focus-visible { outline: 3px solid #6540a4; outline-offset: 5px; }
+.page :is(button, summary) { cursor: pointer; }
+.page a { text-underline-offset: .2em; }
+.page a:hover { text-decoration: underline; }
+.inner { max-width: 1190px; padding: 0 clamp(20px, 5vw, 54px); margin: 0 auto; }
+.header, .header nav, .footer { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 28px; }
+.header { padding: 22px 0; justify-content: space-between; border-bottom: 1px solid var(--line); font-size: 15px; }
+.brand { font-size: 23px; font-weight: 800; letter-spacing: -.055em; }
+.hero { display: grid; grid-template-columns: 46% 54%; align-items: center; padding-block: clamp(38px, 5vw, 72px); }
+.hero h1 { font-size: clamp(86px, 12.2vw, 160px); line-height: 1.08; letter-spacing: -.02em; text-shadow: 4px 3px var(--accent); }
+.hero p { max-width: 24ch; font-size: clamp(22px, 2.25vw, 31px); line-height: 1.24; margin: 22px 0 30px; letter-spacing: -.035em; font-weight: 500; }
+.hero svg { display: block; width: 100%; }
+.page .cta {
+  display: inline-block;
+  background: var(--ink);
+  color: var(--light);
+  padding: 14px 21px;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 620;
+  text-decoration: none;
+}
+.page .cta:hover { background: #27584b; text-decoration: none; }
+.start { display: block; width: fit-content; font-size: 15px; margin-top: 18px; text-decoration: underline; }
+.guide { display: grid; grid-template-columns: minmax(184px, .41fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 84px); border-top: 2px solid; }
+.index { position: sticky; top: 30px; align-self: start; display: grid; margin-top: 46px; counter-reset: chapter; }
+.index a { padding: 10px 0; font-size: 16px; font-weight: 600; counter-increment: chapter; }
+.index a::before { content: counter(chapter, decimal-leading-zero); font: 14px var(--font-geist-mono), monospace; margin-right: 16px; color: var(--body); }
+.chapters { font-size: 17px; line-height: 1.65; max-width: 70ch; color: var(--body); }
+.chapters section { padding: 50px 0; }
+.chapters section + section { border-top: 1px solid var(--line); }
+.chapters :is(h2, h3, strong, dt, a, summary) { color: var(--ink); font-weight: 650; }
+.chapters h2 { margin: 0 0 22px; font-size: clamp(31px, 3.8vw, 48px); letter-spacing: -.055em; line-height: 1.08; }
+.chapters h3 { margin: 30px 0 10px; font-size: 21px; letter-spacing: -.03em; line-height: 1.3; }
+.chapters p + p { margin-top: 16px; }
+.chapters a { text-decoration: underline; }
+.chapters a:hover { text-decoration-thickness: 2px; }
+.chapters ol { list-style: decimal; padding-left: 1.55em; margin: 22px 0; }
+.chapters li { padding-left: .4em; margin: 14px 0; }
+.chapters li::marker { color: var(--ink); font-weight: 700; }
+.chapters .tip { margin-top: 26px; padding-left: 18px; border-left: 4px solid var(--accent); font-size: 16px; }
+.chapters .tip + a { margin-top: 26px; }
+.chapters dt { margin: 20px 0 4px; }
+.chapters kbd { border: 1px solid var(--line); border-bottom-width: 2px; padding: 0 5px; border-radius: 4px; font-size: .9em; }
+.voices { background: var(--ink); color: var(--paper); padding: clamp(18px, 4vw, 32px); border-radius: 18px; font-size: 15px; }
+.voices h3 { color: var(--light); margin-top: 0; }
+.voices p { color: #c4dac8; margin-bottom: 22px; }
+.voices > div { display: flex; align-items: center; gap: 20px; padding-top: 14px; }
+.voices button { background: #ceeba0; color: var(--ink); width: 105px; flex-shrink: 0; border-radius: 24px; font-weight: 650; padding: 10px; }
+.voices button span { font-size: 12px; margin-right: 4px; }
+.voices button:hover { background: var(--accent); }
+.page .voices button:focus-visible { outline-color: var(--light); }
+.chapters details { padding-block: 18px; border-bottom: 1px solid var(--line); }
+.chapters summary { font-size: 18px; line-height: 1.4; }
+.chapters details p { margin-top: 12px; }
+.footer { font-size: 14px; padding: 28px 0 38px; border-top: 2px solid; }
+.footer a { text-decoration: underline; }
+.footer a:last-child { margin-left: auto; }
+@media (max-width: 740px) {
+  .guide { display: block; }
+  .index { position: static; grid-template-columns: 1fr 1fr; gap: 0 14px; padding: 18px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .index a { font-size: 14px; }
+  .index a::before { font-size: 12px; margin-right: 7px; }
+  .chapters { font-size: 16px; margin: auto; }
+  .chapters section { padding-block: 36px; }
+  .footer { gap: 12px 18px; }
+  .footer > span { width: 100%; }
+}
+@media (max-width: 620px) {
+  .header, .header nav { font-size: 14px; gap: 8px 14px; }
+  .hero { grid-template-columns: 1fr; gap: 28px; padding-block: 28px; }
+  .hero h1 { font-size: clamp(76px, 23vw, 112px); }
+  .hero p { margin: 16px 0 22px; }
+  .hero svg { width: min(100%, 400px); margin: 0 auto; }
+  .voices > div { gap: 14px; line-height: 1.45; }
+  .voices button { width: 94px; }
+}
+@media (max-width: 410px) {
+  .index a::before { display: none; }
+  .footer a:last-child { margin-left: 0; }
+}

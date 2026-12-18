@@ -12,6 +12,20 @@ interface Art {
 }
 
 const ART: Record<DoodleId, Art> = {
+  plant: {
+    fill: <path d="M46 38Q18 43 10 13Q44 9 46 38M49 27Q44 1 84 7Q76 33 49 27M24 55L66 54L60 78L31 79Z" />,
+    ink: (
+      <>
+        <path d="M46 38Q18 43 10 13Q44 9 46 38ZM49 27Q44 1 84 7Q76 33 49 27Z" />
+        <path d="M46 49Q46 25 67 16M47 42Q38 28 24 21M30 29L30 23M58 21L68 21" />
+        <path d="M22 48L68 47L68 55L22 56ZM25 56L31 79L60 78L65 56" />
+        <path d="M18 27C3 52 7 87 48 85S97 85 88 68M79 15C99 7 111 29 102 55" strokeWidth="1.8" />
+        <path d="M81 65Q83 53 100 52Q116 51 112 64Q107 74 90 74Q78 74 81 65Z" />
+        <circle cx="96" cy="63" r="4" />
+        <path d="M81 68L74 70M106 22L110 10L117 13M109 16L115 18" />
+      </>
+    ),
+  },
   chords: {
     fill: <path d="M25 19L96 16L100 77L28 79Z" />,
     ink: (

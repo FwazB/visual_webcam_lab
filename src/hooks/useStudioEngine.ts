@@ -191,10 +191,21 @@ export function useStudioEngine() {
     enumerationRef.current?.abort();
     enumerationRef.current = null;
     if (mountedRef.current) {
-      updateStatus(engineRef.current?.hasInput ? "ready" : "off");
+      updateStatus(connectedDeviceRef.current && engineRef.current?.hasInput ? "ready" : "off");
       syncInput();
     }
   }, [syncInput, updateStatus]);
+
+  const disconnectInput = useCallback(() => {
+    cancelPendingInput();
+    connectedDeviceRef.current = null;
+    engineRef.current?.detachInput();
+    setDeviceId(null);
+    setDevices([]);
+    setInputLevel(null);
+    setError(null);
+    updateStatus("off");
+  }, [cancelPendingInput, updateStatus]);
 
   /** Re-read the latency estimate (it settles once audio is running). */
   const refreshLatency = useCallback(() => {
@@ -225,5 +236,5 @@ export function useStudioEngine() {
     };
   }, [syncInput]);
 
-  return { engineRef, ensureEngine, inputStatus, inputLevel, audioPaused, error, devices, deviceId, connect, selectDevice, resumeAudio, cancelPendingInput, latencyEstimateMs, refreshLatency, getConnectedDeviceId };
+  return { engineRef, ensureEngine, inputStatus, inputLevel, audioPaused, error, devices, deviceId, connect, selectDevice, resumeAudio, cancelPendingInput, disconnectInput, latencyEstimateMs, refreshLatency, getConnectedDeviceId };
 }

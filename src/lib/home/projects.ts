@@ -1,7 +1,7 @@
 // Six familiar guitar strings plus a virtual low A for Pocket Operators.
 import { GUITAR_STANDARD } from "@/lib/instrument/profile";
 
-export type DoodleId = "guitar" | "bass" | "cassette" | "headphones" | "ascii" | "eye" | "projector" | "chords";
+export type DoodleId = "guitar" | "bass" | "cassette" | "headphones" | "ascii" | "eye" | "projector" | "chords" | "plant";
 
 export interface Project {
   id: string;
@@ -124,5 +124,14 @@ export const CARD_PROJECTS: Project[] = [
     external: true,
     doodle: "projector",
     pitchClass: 0,
+  },
+  {
+    id: "biotron",
+    title: "Biotron",
+    blurb: "Wire up a houseplant, play with light and record the results in Studio.",
+    href: "/biotron",
+    external: false,
+    doodle: "plant",
+    pitchClass: 2,
   },
 ];

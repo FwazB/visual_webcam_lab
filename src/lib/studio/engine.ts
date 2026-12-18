@@ -40,7 +40,7 @@ export class StudioEngine {
   private recorder: AudioWorkletNode;
   private trackGains = new Map<string, GainNode>();
   private sources = new Map<AudioBufferSourceNode, string>();
-  private input: MediaStreamAudioSourceNode | null = null;
+  private input: AudioNode | null = null;
   private stream: MediaStream | null = null;
   private inputGeneration = 0;
   private inputLevel: (InputLevel & { receivedAt: number; frame: number }) | null = null;
@@ -99,7 +99,11 @@ export class StudioEngine {
   }
 
   get hasInput(): boolean {
-    return !this.closed && this.input !== null && this.stream?.getAudioTracks()[0]?.readyState === "live";
+    return !this.closed && this.input !== null && (!this.stream || this.stream.getAudioTracks()[0]?.readyState === "live");
+  }
+
+  get hasInstrument(): boolean {
+    return this.hasInput && !this.stream;
   }
 
   get inputMuted(): boolean {
@@ -149,6 +153,17 @@ export class StudioEngine {
       stream.getTracks().forEach((track) => track.stop());
       throw error;
     }
+  }
+
+  /** Only synthesized audio gets live monitoring. Click and playback stay out of the take. */
+  attachInstrument(): GainNode {
+    if (this.closed || this.ctx.state === "closed") throw new Error("Studio is no longer open.");
+    this.detachInput();
+    const bus = this.ctx.createGain();
+    bus.connect(this.recorder);
+    bus.connect(this.ctx.destination);
+    this.input = bus;
+    return bus;
   }
 
   detachInput(): void {

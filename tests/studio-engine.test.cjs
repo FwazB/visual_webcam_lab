@@ -54,6 +54,36 @@ test("creation requests activation before loading the worklet without awaiting b
   engine.close();
 });
 
+test("the Biotron bus monitors and records alone without echoing the microphone or the click", async t => {
+  const run = environment(t);
+  const engine = await StudioEngine.create();
+  const mic = run.stream();
+  engine.attachInput(mic);
+  const micNode = engine.input;
+  const bus = engine.attachInstrument();
+  assert.equal(mic.track.stopped, 1);
+  assert.deepEqual(micNode.connections, []);
+  assert.equal(engine.hasInstrument, true);
+  assert.deepEqual(bus.connections, [run.recorder, run.ctx.destination]);
+  const [playback, click] = run.gains;
+  assert.deepEqual(playback.connections, [run.ctx.destination]);
+  assert.deepEqual(click.connections, [run.ctx.destination]);
+  const opts = { bpm: 96, beatsPerBar: 4, metronome: false };
+  engine.record(2, emptyProject(), new Map(), opts, 0, true);
+  const start = run.messages.find(message => message.type === "start");
+  assert.equal(start.frame, Math.round((0.08 + 4 * 60 / 96) * run.ctx.sampleRate));
+  const samples = Float32Array.of(0.3, 0.1, 0);
+  run.emit({ type: "data", channels: [samples] });
+  const stopped = engine.stop();
+  run.emit({ type: "stopped" });
+  assert.deepEqual(await stopped, { start: 2, sampleRate: 48000, channels: [samples] });
+  engine.attachInput(run.stream());
+  assert.deepEqual(bus.connections, []);
+  assert.equal(engine.hasInstrument, false);
+  assert.deepEqual(engine.input.connections, [run.recorder]);
+  engine.close();
+});
+
 test("live pan moves only clip playback and restores its direct output at center", async t => {
   const run = environment(t);
   const panValues = [];

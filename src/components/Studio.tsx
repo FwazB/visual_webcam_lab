@@ -1,15 +1,18 @@
 "use client";
 
-// Studio: a small multitrack recorder for the guitar. Record takes from the
-// Spark over a click, arrange and trim them on a timeline, export a WAV mix.
+// Studio: record audio input or Biotron over a click, arrange and trim
+// takes on a timeline, export a WAV mix.
 // The project autosaves in this browser.
 
 import { useEffect, useReducer, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import AudioDevicePicker from "@/components/AudioDevicePicker";
+import BiotronPanel from "@/components/BiotronPanel";
 import { useStudioEngine } from "@/hooks/useStudioEngine";
 import { useStudioLatency } from "@/hooks/useStudioLatency";
 import { channelsOf, computePeaks, encodeWav, PEAKS_PER_SECOND, toAudioBuffer } from "@/lib/studio/audio";
+import { MIDI_IDLE } from "@/lib/studio/biotronSession";
 import { renderMix, type RecordedTake, type StudioEngine, type TransportMode } from "@/lib/studio/engine";
 import { useHeadMotion } from "@/lib/headMotion";
 import { headTiltAmount } from "@/lib/headMotionGestures";
@@ -105,6 +108,9 @@ export default function Studio() {
   const project = history.present;
   const studio = useStudioEngine();
   const { engineRef, ensureEngine } = studio;
+  const searchParams = useSearchParams();
+  const [biotron, setBiotron] = useState(() => searchParams.get("input") === "biotron");
+  const [midiInput, setMidiInput] = useState(MIDI_IDLE);
   const [mode, setMode] = useState<TransportMode>("stopped");
   const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
   const [armedTrackId, setArmedTrackId] = useState<string | null>(null);
@@ -118,6 +124,7 @@ export default function Studio() {
   const [busy, setBusy] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
+  const waitingForMidi = biotron && mode !== "recording" && (!loaded || midiInput.status !== "ready");
 
   const buffersRef = useRef(new Map<string, AudioBuffer>());
   const peaksRef = useRef(new Map<string, Float32Array>());
@@ -200,6 +207,15 @@ export default function Studio() {
 
   const options = (p: Project) => ({ bpm: p.bpm, beatsPerBar: p.beatsPerBar, metronome });
 
+  function changeSource(useBiotron: boolean) {
+    if (biotron === useBiotron || mode === "recording" || resettingRef.current) return;
+    transportRequestRef.current++;
+    studio.disconnectInput();
+    setMidiInput(MIDI_IDLE);
+    setArmedTrackId(null);
+    setBiotron(useBiotron);
+  }
+
   async function play(from = playheadRef.current) {
     if (resettingRef.current) return;
     const generation = projectGenerationRef.current;
@@ -242,10 +258,10 @@ export default function Studio() {
       return;
     }
     if (!isCurrentProject(generation) || request !== transportRequestRef.current) return;
-    if (!engine.hasInput) await studio.connect();
+    if (!biotron && !engine.hasInput) await studio.connect();
     if (!isCurrentProject(generation) || request !== transportRequestRef.current) return;
-    if (!engine.hasInput) {
-      setNotice("Connect an input to record.");
+    if (biotron ? !engine.hasInstrument : !engine.hasInput) {
+      setNotice(biotron ? "Connect Biotron and choose its MIDI input before recording." : "Connect an input to record.");
       return;
     }
     try {
@@ -255,16 +271,20 @@ export default function Studio() {
       return;
     }
     if (!isCurrentProject(generation) || request !== transportRequestRef.current) return;
+    if (biotron && !engine.hasInstrument) {
+      setNotice("MIDI input disconnected. Reconnect Biotron before recording.");
+      return;
+    }
     let current = project;
     let trackId = armedTrackId && project.tracks.some((t) => t.id === armedTrackId) ? armedTrackId : null;
     if (!trackId) {
-      const track = makeTrack(project, "Guitar");
+      const track = makeTrack(project, biotron ? "Biotron" : "Guitar");
       current = addTrack(project, track);
       dispatch({ type: "commit", project: current });
       setArmedTrackId(track.id);
       trackId = track.id;
     }
-    const latency = (getLatencyMs(studio.getConnectedDeviceId()) ?? studio.refreshLatency()) / 1000;
+    const latency = biotron ? 0 : (getLatencyMs(studio.getConnectedDeviceId()) ?? studio.refreshLatency()) / 1000;
     const from = playheadRef.current;
     try {
       engine.record(from, current, buffersRef.current, options(current), latency, countIn);
@@ -424,6 +444,7 @@ export default function Studio() {
     keyRef.current = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      if ((e.key === " " || e.key === "Enter") && el?.closest("[data-midi-controls]")) return;
       if (resettingRef.current) {
         if (!e.metaKey && !e.ctrlKey && !e.altKey
           && [" ", "r", "R", "s", "S", "Enter", "Home", "Backspace", "Delete"].includes(e.key)) e.preventDefault();
@@ -445,7 +466,7 @@ export default function Studio() {
         case "r":
         case "R":
           if (mode === "recording") void stop();
-          else if (mode === "stopped") void record();
+          else if (mode === "stopped" && !waitingForMidi) void record();
           break;
         case "Backspace":
         case "Delete":
@@ -629,6 +650,7 @@ export default function Studio() {
             <Link href="/progressions" className="text-xs px-2.5 py-1 rounded-full bg-white/10 text-zinc-400 hover:text-white">Chord progressions</Link>
             <Link href="/for-you" className="text-xs px-2.5 py-1 rounded-full bg-white/10 text-zinc-400 hover:text-white">For you</Link>
             <Link href="/pocket-operators" className="text-xs px-2.5 py-1 rounded-full bg-white/10 text-zinc-400 hover:text-white">Pocket Operators</Link>
+            <Link href="/biotron" data-midi-controls target="_blank" rel="noopener" className="text-xs px-2.5 py-1 rounded-full bg-white/10 text-zinc-400 hover:text-white">Biotron guide ↗</Link>
           </nav>
         </div>
 
@@ -639,9 +661,9 @@ export default function Studio() {
           </button>
           <button
             onClick={() => (recording ? void stop() : void record())}
-            disabled={mode === "playing" || resetting}
+            disabled={mode === "playing" || resetting || waitingForMidi}
             className={`${btn} ${recording ? "bg-red-500 text-white animate-pulse" : "bg-white/10 hover:bg-red-500/40 text-red-300"}`}
-            title="Record (R)"
+            title={waitingForMidi ? "Connect Biotron before recording" : "Record (R)"}
           >
             ● Rec
           </button>
@@ -679,7 +701,11 @@ export default function Studio() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
-          {connectedInput ? (
+          <div role="group" aria-label="Recording source" data-midi-controls className="flex gap-1">
+            <button className={toggle(!biotron)} aria-pressed={!biotron} disabled={recording || resetting} onClick={() => changeSource(false)}>Audio input</button>
+            <button className={toggle(biotron)} aria-pressed={biotron} disabled={recording || resetting} onClick={() => changeSource(true)}>Biotron MIDI</button>
+          </div>
+          {!biotron && (connectedInput ? (
             <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 max-w-[200px] truncate" title={deviceLabel}>
               in · {deviceLabel.replace(/\s*\(.*\)\s*$/, "") || "input"}
             </span>
@@ -687,15 +713,15 @@ export default function Studio() {
             <span className="px-2.5 py-1 rounded-full bg-white/10 text-zinc-300">connecting…</span>
           ) : (
             <button onClick={() => void studio.connect()} className="px-2.5 py-1 rounded-full bg-white text-black active:scale-95">Connect input</button>
-          )}
+          ))}
           {studio.audioPaused && (
             <button onClick={() => void studio.resumeAudio()} className="px-2.5 py-1 rounded-full bg-yellow-300 text-black">Enable audio</button>
           )}
-          {connectedInput && (
-            <div className="flex items-center gap-2" role="group" aria-label="Guitar input level">
+          {(connectedInput || (biotron && studio.inputLevel)) && (
+            <div className="flex items-center gap-2" role="group" aria-label={biotron ? "Biotron input level" : "Guitar input level"}>
               <meter min={-60} max={0} low={-48} high={-6} optimum={-12} value={Math.max(-60, Math.min(0, inputDb))}
                 aria-label="Input level in decibels" className="h-3 w-20" />
-              <span role="status" className={studio.inputLevel && studio.inputLevel.peak >= 0.98 ? "text-red-300" : inputSignal ? "text-emerald-300" : "text-zinc-400"}>
+              <span role={biotron ? undefined : "status"} className={studio.inputLevel && studio.inputLevel.peak >= 0.98 ? "text-red-300" : inputSignal ? "text-emerald-300" : "text-zinc-400"}>
                 {studio.audioPaused ? "Audio paused" : studio.inputStatus === "muted" ? "Input muted"
                   : !studio.inputLevel ? "Waiting for audio" : studio.inputLevel.peak >= 0.98 ? "Input clipping"
                   : inputSignal ? "Signal detected" : "Input quiet"}
@@ -711,7 +737,7 @@ export default function Studio() {
               {/NotAllowed|Permission/i.test(studio.error) ? "microphone blocked: allow it in site settings" : studio.error}
             </span>
           )}
-          <label className="flex items-center gap-1 text-zinc-400" title="Compensation for this input only; shifts new takes earlier. Blank uses the automatic estimate.">
+          {!biotron && <label className="flex items-center gap-1 text-zinc-400" title="Compensation for this input only. Shifts new takes earlier. Blank uses the automatic estimate.">
             latency ms
             <input
               type="number"
@@ -726,7 +752,7 @@ export default function Studio() {
               }}
               className="w-20 bg-black/40 border border-white/10 rounded px-1 py-1 text-center text-white placeholder:text-zinc-600"
             />
-          </label>
+          </label>}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 ml-auto">
@@ -758,6 +784,8 @@ export default function Studio() {
           )}
         </div>
       </div>
+
+      {biotron && <BiotronPanel ensureEngine={ensureEngine} recording={recording} input={midiInput} onChange={setMidiInput} />}
 
       {notice && (
         <div role="status" className="flex items-center justify-between gap-2 bg-amber-300/10 px-4 py-2 text-xs text-amber-200">
@@ -865,7 +893,7 @@ export default function Studio() {
           />
           {loaded && project.tracks.length === 0 && (
             <div className="pointer-events-none absolute left-4 text-sm text-zinc-500" style={{ top: RULER_H + 24 }}>
-              Press <span className="text-red-300">● Rec</span> (or R) to record a take from your guitar, or import audio.
+              Press <span className="text-red-300">● Rec</span> (or R) to record {biotron ? "the Biotron synth" : "a take from your guitar"}, or import audio.
             </div>
           )}
         </div>
@@ -874,7 +902,7 @@ export default function Studio() {
       <p className="mt-auto px-4 py-3 text-[11px] font-mono text-zinc-600 leading-relaxed">
         Space play/stop · R record · S split at playhead · ⌫ delete clip · ⌘Z undo · drag clips to move (also between tracks), drag edges to trim ·
         hold ⌥ to skip snapping · shift-scroll or swipe to scroll, ⌘-scroll or pinch to zoom · a new take replaces what is under it on its track ·
-        listen through the pedal&apos;s headphones or line out · autosaved in this browser
+        {biotron ? "Biotron records synth audio" : "listen through the pedal’s headphones or line out"} · autosaved in this browser
       </p>
     </div>
   );
