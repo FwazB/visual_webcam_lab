@@ -15,7 +15,7 @@ test('MCP constrained-collection validator uses the patched Zod release', () => 
 test('every lint consumer resolves the actual patched registry minimatch release', () => {
   for (const plugin of ['eslint', '@eslint/config-array', '@eslint/eslintrc', 'eslint-plugin-react', 'eslint-plugin-import', 'eslint-plugin-jsx-a11y']) {
     const fromPlugin = createRequire(require.resolve(plugin));
-    assert.equal(fromPlugin('minimatch/package.json').version, '11.0.3', plugin);
+    assert.equal(fromPlugin('minimatch/package.json').version, '11.0.18', plugin);
     const { minimatch, Minimatch } = fromPlugin('minimatch');
     assert.equal(minimatch('Widget', 'Wid*'), true);
     assert.equal(minimatch('Other', 'Wid*'), false);
@@ -24,8 +24,8 @@ test('every lint consumer resolves the actual patched registry minimatch release
   const lock = require('../package-lock.json');
   for (const [name, pkg] of Object.entries(lock.packages)) {
     if (name.endsWith('/minimatch')) {
-      assert.equal(pkg.version, '11.0.3');
-      assert.equal(pkg.resolved, 'https://registry.npmjs.org/minimatch/-/minimatch-11.0.3.tgz');
+      assert.equal(pkg.version, '11.0.18');
+      assert.equal(pkg.resolved, 'https://registry.npmjs.org/minimatch/-/minimatch-11.0.18.tgz');
       assert.match(pkg.integrity, /^sha512-/);
     }
   }

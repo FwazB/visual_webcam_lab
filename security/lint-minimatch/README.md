@@ -1,6 +1,6 @@
 # Lint consumers of minimatch 11
 
-The lockfile installs the real registry `minimatch@11.0.3`, including its published
+The lockfile installs the real registry `minimatch@11.0.18`, including its published
 integrity hash. There is no local replacement, renamed package, version shim,
 advisory suppression, or disabled lint rule. The full audit gate rejects every
 finding, including the former development-only exception.

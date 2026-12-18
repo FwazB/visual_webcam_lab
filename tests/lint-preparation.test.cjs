@@ -54,7 +54,7 @@ test('an incomplete toolchain fails and an entirely omitted development toolchai
 
 test('a stale resolved minimatch version fails before any consumer is modified', (t) => {
   const f = fixture(t);
-  f.patches.minimatchVersion = '11.0.3';
+  f.patches.minimatchVersion = '11.0.18';
   const dep = path.join(f.folder, 'node_modules', 'minimatch');
   fs.mkdirSync(dep, { recursive: true });
   fs.writeFileSync(path.join(dep, 'package.json'), '{"version":"3.1.5"}');

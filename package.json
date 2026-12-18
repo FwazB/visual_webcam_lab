@@ -42,26 +42,27 @@
   },
   "overrides": {
     "touchdesigner-mcp-server": {
-      "zod": "4.6.6"
+      "zod": "4.6.6",
+      "semver": "7.8.6"
     },
-    "minimatch@>=9": "11.0.3",
+    "minimatch@>=9": "11.0.18",
     "eslint": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.18"
     },
     "@eslint/config-array@0.21.2": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.18"
     },
     "@eslint/eslintrc@3.3.5": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.18"
     },
     "eslint-plugin-react@7.37.5": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.18"
     },
     "eslint-plugin-import@2.32.0": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.18"
     },
     "eslint-plugin-jsx-a11y@6.10.2": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.18"
     }
   }
 }
