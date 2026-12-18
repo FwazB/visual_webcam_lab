@@ -1,6 +1,7 @@
 import { renderString } from "./strings";
 import { renderDrum } from "./drums";
 import type { BandEvent, BandStyle } from "./arrange";
+import { FEELS } from "./feels";
 
 type Drum = "kick" | "snare" | "hat";
 type Sample =
@@ -17,10 +18,10 @@ export interface Attack {
 /** Expand one musical gesture to independently excited strings or a drum hit. */
 export function attacks(event: BandEvent, style: BandStyle, seconds: number): Attack[] {
   const v = event.velocity;
+  const feel = FEELS[style];
   if (event.part === "drums") {
-    const soft = style === "ambient" || style === "neo-soul";
     const gain = { kick: 0.44, snare: 0.4, hat: 0.58 }[event.drum];
-    return [{ sample: { drum: event.drum, soft }, delay: 0, level: gain * v, duration: seconds }];
+    return [{ sample: { drum: event.drum, soft: feel.softKit }, delay: 0, level: gain * v, duration: seconds }];
   }
   if (event.part === "bass") {
     return [{ sample: { midi: event.midi, articulation: "open", pick: "soft" },
@@ -28,11 +29,9 @@ export function attacks(event: BandEvent, style: BandStyle, seconds: number): At
   }
   const { articulation } = event;
   const notes = event.direction === "up" ? [...event.notes].reverse() : event.notes;
-  const spacing = Math.min(seconds * 0.38 / notes.length,
-    { blues: 0.018, "neo-soul": 0.012, ambient: 0.032, funk: 0.007 }[style]);
-  const pick = style === "funk" || (style !== "ambient" && (event.direction === "up" || v >= 0.82)) ? "bright" : "soft";
-  // Short funk stabs have less sustain against the bass than open strums.
-  const gain = (articulation === "dead" ? 0.28 : style === "funk" ? 0.57 : 0.48) * v / Math.sqrt(notes.length);
+  const spacing = Math.min(seconds * 0.38 / notes.length, feel.strumMs / 1000);
+  const pick = feel.pick === "dynamic" ? (event.direction === "up" || v >= 0.82 ? "bright" : "soft") : feel.pick;
+  const gain = (articulation === "dead" ? 0.28 : feel.gain) * v / Math.sqrt(notes.length);
   const hits: Attack[] = notes.map((midi, index) => {
     const delay = index * spacing;
     const level = gain * (1 - 0.035 * index);

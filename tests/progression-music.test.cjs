@@ -72,16 +72,20 @@ function checkHand(chord, profile) {
 
 test("all recipes voice the spelled root, third and fifth in every key on both instruments", () => {
   assert.deepEqual(KEYS.map(k => k.value), Array.from({ length: 12 }, (_, i) => i));
-  assert.equal(MOODS.length, 4);
+  assert.equal(MOODS.length, 15);
+  assert.equal(new Set(MOODS.map(m => m.id)).size, MOODS.length);
+  assert.equal(new Set(MOODS.map(m => m.label)).size, MOODS.length);
   const differentRecipes = new Set();
   for (const mood of MOODS) {
     const variations = allVariations(mood.id);
-    assert.ok(variations.length >= 3);
+    assert.equal(variations.length, 4, mood.label);
     for (const variation of variations) {
       const numerals = getProgression(0, mood.id, variation, "guitar").map(c => c.numeral);
-      const sequence = numerals.join(" ");
-      assert.ok(!differentRecipes.has(sequence), sequence);
-      differentRecipes.add(sequence);
+      // Starting the same loop on another bar doesn't make a new progression.
+      const rotations = numerals.map((_, i) => numerals.slice(i).concat(numerals.slice(0, i)).join(" "));
+      const loop = rotations.sort()[0];
+      assert.ok(!differentRecipes.has(loop), mood.label + " repeats " + loop);
+      differentRecipes.add(loop);
       for (const { value: key, label } of KEYS) {
         assert.equal(notePitch(label), key);
         for (const [instrument, profile] of [["guitar", GUITAR_STANDARD], ["bass", BASS_STANDARD]]) {

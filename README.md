@@ -77,9 +77,14 @@ shapes. **Easy**, **Smooth** and **Higher** use three-string voicings.
 Smooth minimizes fret travel around the chart, including the return to the
 first chord. The bass keeps the written root even when the guitar inverts it.
 
-Song, free and custom guitar loops use a local plucked-string model and
-synthesized drums. Switch between blues, neo-soul, funk and ambient on the
-next bar. Change tempo or mute bass, drums or guide guitar during playback.
+In the free generator, **Mood** chooses the chord changes. Each of the 15
+moods has four progressions. **Feel** changes how the band plays those chords
+in song, free and custom guitar loops. Try the same loop with Folk for picked
+notes, Reggae for upstrokes between beats or Disco for an octave bass line.
+
+All 15 feels use a local plucked-string model and synthesized drums. The
+band switches feels on the next bar and keeps your tempo and chord changes.
+Change tempo or mute bass, drums or guide guitar during playback.
 **Simple loop** plays each chord once per change across the whole chart.
 
 **Connect guitar** is optional. Use headphones and a direct input for timing

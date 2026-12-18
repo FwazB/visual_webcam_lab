@@ -76,7 +76,11 @@ test("chord selection, metronome and live tempo use their own player controls", 
   assert.equal(tempo.min, 40);
   metronome.onChange();
   assert.deepEqual(player.toggleMetronome.mock.calls.at(-1).arguments, [42]);
-  assert.match(renderToStaticMarkup(React.createElement(Generator, { initialMode: "free" })), /2D play along/);
+  const free = renderToStaticMarkup(React.createElement(Generator, { initialMode: "free" }));
+  assert.match(free, /2D play along/);
+  const moodPicker = free.match(/<label>Mood<select[^>]*>(.*?)<\/select>/)?.[1];
+  assert.equal(moodPicker?.match(/<option\b/g)?.length, 15);
+  assert.match(moodPicker, /value="bright" selected="">Bright<\/option>/);
   assert.equal(tempo.min, 50);
   assert.match(renderToStaticMarkup(React.createElement(Generator, { initialMode: "custom" })), /2D play along/);
   assert.equal(tempo.min, 40);
@@ -123,7 +127,10 @@ test("the Zeppelin practice page sends exactly the displayed smooth shapes to th
     return renderToStaticMarkup(React.createElement(Generator, { initialSongId: "since-ive-been-loving-you" }));
   }
   function choose(name, value) { controls.get(name).onChange({ target: { value } }); return render(); }
-  assert.match(render(), /2D play along.*Blues.*Neo-soul.*Funk.*Ambient/);
+  const initial = render();
+  const feels = initial.match(/<label>Feel<select[^>]*>(.*?)<\/select>/)?.[1];
+  assert.equal(feels?.match(/<option\b/g)?.length, 15);
+  assert.match(feels, /Blues.*Neo-soul.*Funk.*Ambient.*Reggae.*Bossa nova.*Metal/);
   assert.equal(pitch.start.mock.callCount(), 0);
   choose("Shapes", "smooth");
   const pair = choose("Loop", "pair");
@@ -143,9 +150,9 @@ test("the Zeppelin practice page sends exactly the displayed smooth shapes to th
   assert.match(render(), /Your turn.*Next <b>Cm.*in 3 beats.*Pass 2 · Bar 2 of 2/);
   assert.equal(controls.get("Shapes").disabled, true);
   assert.equal(controls.get("Loop").disabled, true);
-  assert.match(choose("Feel", "funk"), /Funk starts next bar/);
+  assert.match(choose("Feel", "bossa-nova"), /Bossa nova starts next bar/);
   controls.get("Drums").onClick();
-  assert.deepEqual(player.configureBand.mock.calls.at(-1).arguments, [{ ...options.mix, drums: false }, "funk"]);
+  assert.deepEqual(player.configureBand.mock.calls.at(-1).arguments, [{ ...options.mix, drums: false }, "bossa-nova"]);
   assert.equal(player.play.mock.callCount(), 1);
   controls.get("Connect guitar").onClick();
   assert.equal(pitch.start.mock.callCount(), 1);

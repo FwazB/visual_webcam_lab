@@ -3,6 +3,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { Band, passage } = require("../src/lib/music/band");
 const { arrange } = require("../src/lib/music/arrange");
+const { FEELS } = require("../src/lib/music/feels");
 const { attacks } = require("../src/lib/music/sound");
 const { TICKS_PER_PULSE: P } = require("../src/lib/music/score");
 const { SONGS } = require("../src/lib/progressions/songPath");
@@ -54,6 +55,43 @@ test("one- and two-chord drills keep the written roots, duration and next downbe
   assert.equal(band.cue(2).style, "ambient");
   band.schedule(200.01, 200.03, () => assert.fail("a stalled tab must not replay missed attacks"));
   assert.throws(() => new Band([], options), RangeError);
+});
+
+test("mixer edits reuse the pending arrangement until the player changes or cancels it", t => {
+  const band = new Band(passage(notes, beats, 0, options), options);
+  const write = t.mock.method(require("../src/lib/music/arrange"), "arrange");
+  band.setStyle("disco", 1);
+  for (const pulse of [1.5, 2, 2.5, 3]) {
+    band.mix = { ...band.mix, drums: !band.mix.drums };
+    band.setStyle("disco", pulse);
+  }
+  assert.equal(write.mock.callCount(), 1);
+  assert.equal(band.cue(4).style, "disco");
+  band.setStyle("folk", 5);
+  band.setStyle("disco", 6);
+  assert.equal(band.cue(8).style, "disco");
+  assert.equal(write.mock.callCount(), 2);
+});
+
+test("all feels switch on the next bar and keep the one-beat blues turnaround and guide handoff", () => {
+  const chords = passage(notes, beats, 0, options);
+  for (const style of Object.keys(FEELS)) {
+    const band = new Band(chords, { ...options, style: style === "blues" ? "rock" : "blues" });
+    band.setStyle(style, 39.93);
+    assert.notEqual(band.cue(39.95).style, style);
+    const roots = [];
+    const guide = [];
+    band.schedule(39.96, 48.1, (e, pulse, feel) => {
+      assert.equal(feel, style);
+      if (![40, 41, 42, 43, 44, 46, 48].includes(pulse)) return;
+      if (e.part === "bass") roots.push(e.midi % 12);
+      if (e.part === "guitar") guide.push(pulse);
+    });
+    assert.deepEqual(roots, [...options.roots.slice(-6), options.roots[0]], style);
+    assert.deepEqual(guide, [40, 41, 42, 43, 44, 46], style);
+    assert.equal(band.cue(48).style, style);
+    assert.equal(band.cue(48).guide, false);
+  }
 });
 
 test("upstrokes reverse string order and ambient reflections finish before the handoff", () => {

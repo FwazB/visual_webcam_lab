@@ -107,6 +107,8 @@ for (const path of ["/", "/guitar", "/bass", ...progressionPages, "/studio", "/p
       assert.ok(body.includes('href="/progressions/apple-touch-icon.png"'));
       assert.equal(body.includes('aria-label="2D play along"'), instrument === "Guitar");
       if (instrument === "Guitar") {
+        const feelOptions = body.match(/<label>Feel<select\b[^>]*>([\s\S]*?)<\/select>/)?.[1];
+        assert.equal(feelOptions?.match(/<option\b/g)?.length, 15, path + " should offer 15 band feels");
         for (const option of ["Blues", "Neo-soul", "Funk", "Ambient", "Take turns", "Smooth", "Two chords"]) {
           assert.ok(body.includes(">" + option + "</option>"), path + " should offer " + option);
         }

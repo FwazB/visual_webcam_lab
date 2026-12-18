@@ -70,6 +70,8 @@ export class Band {
   setStyle(style: BandStyle, pulse: number) {
     this.advance(pulse);
     if (style === this.current.style) { this.change = null; return; }
+    // Mixer toggles resend the selected feel while it waits for the next bar.
+    if (style === this.change?.arrangement.style) return;
     const local = pulse % this.pulses;
     // A partial final bar in a custom loop is followed by a fresh downbeat.
     const next = pulse < 0 ? 0 : pulse - local + Math.min(this.pulses, 4 * (Math.floor(local / 4) + 1));

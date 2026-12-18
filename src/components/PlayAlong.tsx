@@ -6,6 +6,7 @@ import type { useProgressionPlayer } from "@/hooks/useProgressionPlayer";
 import { GUITAR_STANDARD } from "@/lib/instrument/profile";
 import { midiToName } from "@/lib/instrument/pitch";
 import type { BandOptions } from "@/lib/music/band";
+import { FEELS } from "@/lib/music/feels";
 import type { Grip } from "@/lib/music/voicings";
 import { ON_BEAT_MS } from "@/lib/progressions/player";
 import type { Chord } from "@/lib/progressions/music";
@@ -30,7 +31,6 @@ interface Props {
 }
 
 const stringNames = ["Low E", "A", "D", "G", "B", "High E"];
-const feels = { blues: "Blues", "neo-soul": "Neo-soul", funk: "Funk", ambient: "Ambient" };
 const grips = { original: "Original", easy: "Easy", smooth: "Smooth", higher: "Higher" };
 const backgrounds = ["bass", "drums"] as const;
 
@@ -192,7 +192,7 @@ export default function PlayAlong({ player, chords, current, start, next, beats,
       {transport}
       <div className={styles.controls}>
         <label>Feel<select disabled={simple || starting} value={style} onChange={e => onSettings({ ...settings, style: e.target.value as Settings["style"] })}>
-          {Object.entries(feels).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          {Object.entries(FEELS).map(([id, feel]) => <option key={id} value={id}>{feel.label}</option>)}
         </select></label>
         <label>Shapes<select disabled={locked} value={grip} onChange={e => onGrip(e.target.value as Grip)}>
           {Object.entries(grips).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
@@ -214,7 +214,7 @@ export default function PlayAlong({ player, chords, current, start, next, beats,
           onChange={e => onSettings({ ...settings, countIn: e.target.checked })} />Count in</label>
         <button type="button" className={styles.simple} onClick={onSimple} disabled={locked}>Simple loop</button>
       </div>
-      <p className={styles.hint}>{cue && cue.style !== style ? feels[style] + " starts next bar."
+      <p className={styles.hint}>{cue && cue.style !== style ? FEELS[style].label + " starts next bar."
         : simple ? "Simple loop plays the whole chart without the band."
         : !mix.bass && !mix.drums && mix.guide === "off" && !player.metronome ? "All parts are muted. Turn on a part or the metronome to hear the beat."
         : mix.guide === "alternate" ? "Listen for one pass, then play the next. Follow the beat lights."

@@ -17,12 +17,19 @@ export const KEYS = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A
 // and chord quality while preserving that letter (e.g. ♭VII in D♭ is C♭).
 const DEGREES = {
   I: [0, 0, "major"],
+  i: [0, 0, "minor"],
+  "♭II": [1, 1, "major"],
+  II: [1, 2, "major"],
   ii: [1, 2, "minor"],
   "♭III": [2, 3, "major"],
+  III: [2, 4, "major"],
   iii: [2, 4, "minor"],
   IV: [3, 5, "major"],
   iv: [3, 5, "minor"],
   V: [4, 7, "major"],
+  v: [4, 7, "minor"],
+  "♭VI": [5, 8, "major"],
+  VI: [5, 9, "major"],
   vi: [5, 9, "minor"],
   "♭VII": [6, 10, "major"],
 } as const;
@@ -46,6 +53,53 @@ const FAMILIES: { id: string; label: string; recipes: Recipe[] }[] = [
   { id: "dreamy", label: "Dreamy", recipes: [
     ["I", "iii", "IV", "iv"], ["IV", "iv", "I", "vi"],
     ["I", "ii", "IV", "iv"], ["IV", "vi", "iii", "I"],
+  ] },
+  { id: "calm", label: "Calm", recipes: [
+    ["I", "IV", "vi", "IV"], ["I", "ii", "iii", "ii"],
+    ["I", "IV", "iii", "IV"], ["I", "iii", "ii", "IV"],
+  ] },
+  // Major II and VI pull toward V and ii in these turnarounds.
+  { id: "playful", label: "Playful", recipes: [
+    ["I", "VI", "ii", "V"], ["I", "VI", "II", "V"],
+    ["I", "iii", "II", "V"], ["I", "II", "V", "IV"],
+  ] },
+  { id: "hopeful", label: "Hopeful", recipes: [
+    ["IV", "I", "vi", "V"], ["IV", "V", "vi", "V"],
+    ["IV", "I", "ii", "V"], ["ii", "IV", "I", "V"],
+  ] },
+  { id: "romantic", label: "Romantic", recipes: [
+    ["I", "III", "vi", "IV"], ["I", "III", "vi", "iv"],
+    ["IV", "III", "vi", "ii"], ["vi", "IV", "ii", "III"],
+  ] },
+  { id: "soulful", label: "Soulful", recipes: [
+    ["I", "♭III", "IV", "iv"], ["I", "IV", "♭III", "IV"],
+    ["I", "♭III", "ii", "V"], ["IV", "iv", "I", "VI"],
+  ] },
+  { id: "bittersweet", label: "Bittersweet", recipes: [
+    ["I", "v", "IV", "iv"], ["I", "vi", "iv", "V"],
+    ["I", "v", "vi", "IV"], ["I", "IV", "iv", "V"],
+  ] },
+  { id: "triumphant", label: "Triumphant", recipes: [
+    ["I", "IV", "♭VI", "♭VII"], ["I", "V", "♭VI", "♭VII"],
+    ["I", "♭III", "♭VI", "♭VII"], ["I", "♭VI", "♭VII", "V"],
+  ] },
+  { id: "melancholy", label: "Melancholy", recipes: [
+    ["i", "♭VI", "♭III", "♭VII"], ["i", "v", "♭VI", "iv"],
+    ["i", "iv", "♭VII", "♭III"], ["i", "♭VII", "♭VI", "v"],
+  ] },
+  // Contrast the major IV of Dorian, the leading tone in V, and the
+  // half-step above the tonic in Phrygian while keeping the same minor i.
+  { id: "mysterious", label: "Mysterious", recipes: [
+    ["i", "IV", "♭VII", "IV"], ["i", "♭III", "IV", "v"],
+    ["i", "IV", "ii", "♭VII"], ["i", "v", "♭VII", "IV"],
+  ] },
+  { id: "tense", label: "Tense", recipes: [
+    ["i", "♭VII", "♭VI", "V"], ["i", "iv", "♭II", "V"],
+    ["i", "♭VI", "iv", "V"], ["i", "♭II", "iv", "V"],
+  ] },
+  { id: "dark", label: "Dark", recipes: [
+    ["i", "♭II", "i", "♭VI"], ["i", "♭VI", "iv", "♭II"],
+    ["i", "♭II", "♭III", "♭II"], ["i", "iv", "♭II", "♭VI"],
   ] },
 ];
 export const MOODS = FAMILIES.map(({ id, label }) => ({ id, label }));
