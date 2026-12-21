@@ -198,6 +198,33 @@
 .guitarBench .tile strong { font-size: clamp(1.55rem, 3vw, 2.45rem); }
 .guitarBench .score[data-count="5"] .tileBar { font-size: .68rem; }
 .transport[data-band="true"] { margin-top: .7rem; padding-block: .65rem; gap: .4rem .75rem; }
+.riff {
+  container-type: inline-size;
+  min-width: 0; padding: clamp(.75rem, 1.7vw, 1.2rem); background: var(--sheet);
+  border: 2px solid var(--ink); border-radius: .45rem; box-shadow: 3px 4px var(--ink);
+}
+.riff h2 { font-size: 1.25rem; font-weight: 780; }
+.riff small, .pickCue span { color: var(--quiet); font-size: .85rem; font-weight: 500; }
+.riff .modes { gap: 0 .85rem; margin-top: .4rem; border-bottom: 1px solid var(--rule); font-size: .9rem; }
+.pickCue { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .9rem; margin-top: .8rem; }
+.pickCue strong { font-size: 1.35rem; letter-spacing: -.04em; }
+.tab { display: grid; margin-top: .6rem; gap: .65rem; font: 650 .9rem/1 var(--font-geist-mono), monospace; }
+.halfBar { display: grid; grid-template-columns: 2.2rem repeat(8, minmax(0, 1fr)); }
+.halfBar > * { display: grid; grid-template-rows: repeat(4, 1.55rem); align-items: center; }
+.halfBar > div { font-size: .78rem; }
+.halfBar button { text-align: center; border-radius: .2rem; }
+.halfBar button:nth-of-type(4n+1) { border-left: 1px solid var(--rule); }
+.halfBar button:disabled { cursor: default; }
+.halfBar button:enabled:hover:not([aria-current="true"]) { background: var(--paper); }
+.halfBar button[aria-current="true"] { background: var(--pink); }
+.halfBar button span:first-child { font-size: .78rem; }
+.halfBar button span + span { background: linear-gradient(var(--quiet), var(--quiet)) center / 100% 1px no-repeat; }
+.halfBar button b { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; background: var(--ink); color: var(--sheet); border-radius: 50%; }
+@container (min-width: 27rem) {
+  .tab { grid-template-columns: minmax(0, calc(50% + 1.1rem)) minmax(0, 1fr); gap: 0; }
+  .halfBar + .halfBar { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .halfBar + .halfBar > div { display: none; }
+}
 @media (min-width: 901px) and (min-height: 845px) {
   .guitarBench > [id="play-along"] { position: sticky; top: 1rem; }
 }

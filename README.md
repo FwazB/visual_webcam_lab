@@ -64,6 +64,11 @@ releases video capture.
 
 ## Play along in Progressions
 
+Open [Aerials](/progressions?song=aerials) to practice the first four bars
+on guitar. Tune to Drop C (C G C F A D, low to high). Select **Bar 1** and
+press **Play riff**. Count four picks per click at 40 BPM. Choose **All bars**
+to connect the phrase, or **Backing chords** for a standard-tuning accompaniment.
+
 Open [Since I’ve Been Loving You](/progressions?song=since-ive-been-loving-you)
 on guitar. Choose **Smooth**, **Two chords** and **Take turns**, then press
 **Play along**. Count four clicks at 42 BPM. Each click covers three eighth
@@ -279,11 +284,11 @@ annotations. The pinned release, attribution and coverage totals are recorded in
 [`manifest.json`](public/chord-charts/chordonomicon/manifest.json).
 [Research paper](https://doi.org/10.48550/arXiv.2410.22046) · [License](https://creativecommons.org/licenses/by-nc/4.0/).
 
-Open `/for-you` for starter sections from 11 songs, including YUKON, Best Part,
+Open `/for-you` for starter sections from 12 songs, including YUKON, Best Part,
 Pink + White, Ain't No Sunshine, Stand By Me, and Feel Good Inc. Difficulty is
 our estimate for the named practice section; it is not a full-song grade or
 an assessment of your ability. Only YUKON has a scored chart in the trainer.
-Other cards link to their educator's guide.
+Aerials opens the interactive tab in Progressions. Other cards link to their educator's guide.
 
 To use your own Spotify favorites:
 

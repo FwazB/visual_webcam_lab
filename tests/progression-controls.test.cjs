@@ -41,6 +41,7 @@ test("chord selection, metronome and live tempo use their own player controls", 
     "./ProgressionGenerator.module.css": { default: {} },
   };
   overrides["./PlayAlong"] = component("PlayAlong", overrides);
+  overrides["./RiffTab"] = component("RiffTab", overrides);
   const Generator = component("ProgressionGenerator", overrides).default;
   const html = renderToStaticMarkup(React.createElement(Generator, { initialInstrument: "bass" }));
   assert.doesNotMatch(html, /2D play along|Connect guitar/);
@@ -89,13 +90,17 @@ test("chord selection, metronome and live tempo use their own player controls", 
   assert.deepEqual(player.setTempo.mock.calls.at(-1).arguments, [42]);
 });
 
-test("the Zeppelin practice page sends exactly the displayed smooth shapes to the 12/8 band", t => {
-  const player = { playing: false, starting: false, metronome: false, play: t.mock.fn(),
-    stopLoop: t.mock.fn(), configureBand: t.mock.fn() };
-  const pitch = { status: "idle", start: t.mock.fn() };
+function mount(player, props, pitch = { status: "idle" }) {
   const controls = new Map();
+  const tiles = [];
   const capture = render => (type, p, key) => {
-    if (type === "button") controls.set(Array.isArray(p.children) ? p.children.at(-1) : p.children, p);
+    if (type === "button") {
+      controls.set(Array.isArray(p.children) ? p.children.at(-1) : p.children, p);
+      if (p["aria-label"]?.startsWith("Pick ")) controls.set(p["aria-label"], p);
+      if (p.children?.[0] === "Bar ") controls.set(p.children.join(""), p);
+      if (p["aria-label"]?.startsWith("Chord ")) tiles.push(p);
+    }
+    if (type === "input" && p["aria-label"]) controls.set(p["aria-label"], p);
     if (type === "label" && p.children[1]?.type === "select") controls.set(p.children[0], p.children[1].props);
     return render(type, p, key);
   };
@@ -120,14 +125,54 @@ test("the Zeppelin practice page sends exactly the displayed smooth shapes to th
     if (!(i in state)) state[i] = typeof initial === "function" ? initial() : initial;
     return [state[i], value => { state[i] = typeof value === "function" ? value(state[i]) : value; }];
   } };
+  overrides["./RiffTab"] = component("RiffTab", overrides);
   const Generator = component("ProgressionGenerator", overrides).default;
-  function render() {
+  function draw() {
     cursor = 0;
     controls.clear();
-    return renderToStaticMarkup(React.createElement(Generator, { initialSongId: "since-ive-been-loving-you" }));
+    tiles.length = 0;
+    return renderToStaticMarkup(React.createElement(Generator, props));
   }
+  return { html: draw(), draw, controls, tiles };
+}
+
+test("Aerials previews the displayed Drop C picks, isolates a bar and switches to standard backing", t => {
+  const player = { playing: false, starting: false, preview: t.mock.fn(), playRiff: t.mock.fn(),
+    stopLoop: t.mock.fn(), stop: t.mock.fn() };
+  const { controls, html, draw, tiles } = mount(player, { initialSongId: "aerials" });
+  assert.match(html, /Drop C · C G C F A D/);
+  assert.doesNotMatch(html, /Hear chord|barre shapes/);
+  assert.equal(controls.get("Tempo").value, 40);
+  controls.get("Pick 1, String 6 · fret 3").onClick();
+  controls.get("Pick 2, String 5 · open").onClick();
+  assert.deepEqual(player.preview.mock.calls.map(call => call.arguments), [[[39], "guitar"], [[43], "guitar"]]);
+  controls.get("Play riff").onClick();
+  const [picks, bpm] = player.playRiff.mock.calls[0].arguments;
+  assert.equal(picks.length, 64);
+  assert.equal(bpm, 40);
+  player.playing = true;
+  player.activeIndex = 48;
+  assert.match(draw().replace(/<[^>]+>/g, ""), /Bar 4 of 4 · Pick 1 of 16/);
+  controls.get("Bar 2").onClick();
+  assert.equal(player.stopLoop.mock.callCount(), 1);
+  player.playing = false;
+  assert.match(draw().replace(/<[^>]+>/g, ""), /Bar 2 of 4 · Pick 1 of 16/);
+  controls.get("Play riff").onClick();
+  assert.deepEqual(player.playRiff.mock.calls.at(-1).arguments[0], picks.slice(16, 32));
+  controls.get("Backing chords").onClick();
+  const backing = draw();
+  assert.match(backing, /standard tuning/);
+  assert.match(backing, /2D play along/);
+  assert.doesNotMatch(backing, /Play riff/);
+  assert.equal(tiles.length, 5);
+});
+
+test("the Zeppelin practice page sends exactly the displayed smooth shapes to the 12/8 band", t => {
+  const player = { playing: false, starting: false, metronome: false, play: t.mock.fn(),
+    stopLoop: t.mock.fn(), configureBand: t.mock.fn() };
+  const pitch = { status: "idle", start: t.mock.fn() };
+  const { html: initial, draw: render, controls } = mount(player, { initialSongId: "since-ive-been-loving-you" }, pitch);
   function choose(name, value) { controls.get(name).onChange({ target: { value } }); return render(); }
-  const initial = render();
   const feels = initial.match(/<label>Feel<select[^>]*>(.*?)<\/select>/)?.[1];
   assert.equal(feels?.match(/<option\b/g)?.length, 15);
   assert.match(feels, /Blues.*Neo-soul.*Funk.*Ambient.*Reggae.*Bossa nova.*Metal/);

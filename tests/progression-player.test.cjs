@@ -455,6 +455,35 @@ function sampledAudio() {
   return ctx;
 }
 
+test("riff playback advances four picks per click and lets each string ring until its next attack", t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const ctx = sampledAudio();
+  const states = [];
+  const player = new ProgressionPlayer(state => states.push(state), () => ctx);
+  t.after(player.stop);
+  const picks = SONGS.find(song => song.id === "aerials").riff.bars[0];
+  player.toggleMetronome(40);
+  player.playRiff(picks, 40);
+  const origin = ctx.sources[0].startTime;
+  for (let i = 0; i <= 16; i++) {
+    const start = origin + i * 0.375;
+    advanceAudio(t, ctx, start + 0.04);
+    assert.equal(states.at(-1).activeIndex, i % 16);
+    assert.equal(ctx.sources.length, i + 1);
+    assert.ok(Math.abs(ctx.sources[i].startTime - start) < 1e-6);
+    assert.equal(ctx.oscillators.length, 1 + Math.floor(i / 4));
+  }
+  for (const [from, to] of [[0, 3], [1, 4], [15, 16]]) {
+    assert.ok(Math.abs(ctx.sources[from].endTime - ctx.sources[to].startTime) < 1e-6);
+  }
+  player.setTempo(80);
+  advanceAudio(t, ctx, origin + 6.24);
+  assert.equal(states.at(-1).activeIndex, 1);
+  player.stopLoop();
+  assert.ok(ctx.sources.every(source => source.disconnected));
+  assert.equal(states.at(-1).metronome, true);
+});
+
 const blues = {
   meter: "12/8", roots: [0, 5, 7], style: "blues", length: "pair", countIn: true,
   mix: { bass: true, drums: true, guide: "alternate" },

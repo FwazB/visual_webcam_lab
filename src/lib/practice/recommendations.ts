@@ -74,7 +74,9 @@ function assess(song: PracticeSong, track: SpotifyCandidate | null, options: Pra
   if (options.goal !== "any" && arrangement.goals.includes(options.goal)) {
     reasons.push(`Works on your ${GOAL_NAMES[options.goal]} goal.`);
   }
-  reasons.push(arrangement.chartId ? "An exercise is available in the trainer." : "Use the linked guide; no scored chart is available yet.");
+  reasons.push(arrangement.chartId ? "An exercise is available in the trainer."
+    : arrangement.sourceUrl.startsWith("/") ? "Play along in the song library at your own tempo."
+    : "Use the linked guide; no scored chart is available yet.");
   return { track, catalog: song, arrangement, status: "matched", fit, reasons };
 }
 

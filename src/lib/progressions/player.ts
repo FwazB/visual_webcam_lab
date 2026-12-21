@@ -5,6 +5,7 @@ import { attacks, SampleBank } from "@/lib/music/sound";
 import type { BandEvent, BandStyle } from "@/lib/music/arrange";
 import { TICKS_PER_PULSE } from "@/lib/music/score";
 import type { Instrument } from "./music";
+import type { GuitarPick } from "./songPath";
 import { requestPlaybackSession } from "./playbackSession";
 
 interface Playback {
@@ -26,11 +27,15 @@ function validTempo(bpm: number) {
   return Number.isFinite(bpm) && bpm > 0 && bpm <= 1000;
 }
 
-function pitches(notes: number[]) {
-  return notes.filter(n => Number.isInteger(n) && n >= 0 && n <= 127).sort((a, b) => a - b);
+function validPitch(note: number) {
+  return Number.isInteger(note) && note >= 0 && note <= 127;
 }
 
-/** Chord boundaries in beats, relative to the chosen starting chord. */
+function pitches(notes: number[]) {
+  return notes.filter(validPitch).sort((a, b) => a - b);
+}
+
+/** Slot boundaries in beats, relative to the chosen starting chord. */
 function loopClock(count: number, startIndex: number, beats?: number[]) {
   let total = 0;
   const ends = Array.from({ length: count }, (_, slot) => {
@@ -48,6 +53,25 @@ function loopClock(count: number, startIndex: number, beats?: number[]) {
     startOf(slot: number) {
       return Math.floor(slot / count) * total + (ends[slot % count - 1] ?? 0);
     },
+    endOf(slot: number) {
+      return this.startOf(slot + 1);
+    },
+  };
+}
+
+/** Each pick advances the tab immediately, but rings until that string is picked again. */
+function pickingClock(picks: GuitarPick[]) {
+  const next = new Map<number, number>();
+  const lengths = new Array<number>(picks.length);
+  for (let i = picks.length - 1; i >= 0; i--) {
+    const string = picks[i].string;
+    lengths[i] = (next.get(string) ?? picks.length) - i;
+    next.set(string, i);
+  }
+  return {
+    slotAt: (position: number) => Math.floor(Math.max(0, position) * 4 + EPSILON),
+    startOf: (slot: number) => slot / 4,
+    endOf: (slot: number) => (slot + lengths[slot % picks.length]) / 4,
   };
 }
 
@@ -185,26 +209,37 @@ export class ProgressionPlayer {
     this.discard(voice => voice.kind !== "click");
   }
 
+  playRiff = (picks: GuitarPick[], bpm: number) => {
+    if (!picks.length || !validTempo(bpm) || picks.some(p => !validPitch(p.midi))) {
+      this.stop();
+      return;
+    }
+    this.startLoop(picks.map(pick => [pick.midi]), "guitar", bpm, 0, pickingClock(picks));
+  };
+
   play = (voices: number[][], instrument: Instrument, bpm: number, startIndex = 0, beats?: number[], options?: BandOptions) => {
     const chords = voices.map(pitches);
     if (!chords.length || chords.some(notes => !notes.length) || !validTempo(bpm)) { this.stop(); return; }
     const index = Number.isInteger(startIndex) && startIndex >= 0 && startIndex < chords.length ? startIndex : 0;
+    const band = options && instrument === "guitar" ? new Band(passage(chords, beats, index, options), options) : undefined;
+    const clock = band ? loopClock(band.chords.length, 0, band.chords.map(chord => chord.beats)) : loopClock(chords.length, index, beats);
+    this.startLoop(chords, instrument, bpm, index, clock, band, band && options?.countIn ? 4 : 0);
+  };
+
+  private startLoop(chords: number[][], instrument: Instrument, bpm: number, index: number, clock: Loop["clock"], band?: Band, countIn = 0) {
     this.pendingPreview = null;
     this.loop = null;
     this.clearPhrase();
     if (!this.metronome) this.clock = null;
     this.setTempo(bpm);
-    const band = options && instrument === "guitar" ? new Band(passage(chords, beats, index, options), options) : undefined;
-    const countIn = band && options?.countIn ? 4 : 0;
     const first = this.nextBeat();
     if (!this.metronome) this.lastClick = first - 1;
     this.loop = {
       chords, instrument, startIndex: index, firstBeat: first + countIn, band, countIn,
-      clock: band ? loopClock(band.chords.length, 0, band.chords.map(chord => chord.beats)) : loopClock(chords.length, index, beats),
-      scheduled: -1, wave: null,
+      clock, scheduled: -1, wave: null,
     };
     void this.activate();
-  };
+  }
 
   /** Mixer changes take effect now. Change the groove on the next downbeat. */
   configureBand = (mix: BandMix, style: BandStyle) => {
@@ -382,7 +417,7 @@ export class ProgressionPlayer {
         const upcoming = loop.clock.slotAt(ahead - loop.firstBeat);
         for (let slot = Math.max(current, loop.scheduled + 1); slot <= upcoming; slot++) {
           const start = clock.timeAtBeat(loop.firstBeat + loop.clock.startOf(slot));
-          const endBeat = loop.firstBeat + loop.clock.startOf(slot + 1);
+          const endBeat = loop.firstBeat + loop.clock.endOf(slot);
           const end = clock.timeAtBeat(endBeat);
           const when = Math.max(now, start);
           const remaining = end - when;

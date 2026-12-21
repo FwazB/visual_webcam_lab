@@ -32,6 +32,27 @@ test("the library orders distinct, sourced song sections from easy to advanced",
   assert.equal(standByMe.sourceUrl, PRACTICE_SONGS.find(song => song.id === standByMe.id).arrangements.guitar.sourceUrl);
 });
 
+test("Aerials links the Reel, album and practice pick to four bars of playable Drop C guitar", () => {
+  const song = SONGS.find(song => song.id === "aerials");
+  assert.equal(song.sourceUrl, "https://www.instagram.com/reel/DhOPYwxRTVz/");
+  assert.equal(song.listenUrl, "https://www.youtube.com/watch?v=L-iepu3EtyE");
+  assert.equal(require("../src/lib/progressions/spotifyTracks").SPOTIFY_SONG_IDS["4e9eGQYsOiBcftrWXwsVco"], song.id);
+  const part = PRACTICE_SONGS.find(item => item.id === song.id).arrangements.guitar;
+  assert.equal(part.sourceUrl, "/progressions?song=aerials");
+  const bars = song.riff.bars;
+  assert.equal(bars.length, 4);
+  assert.equal(bars.flat().length / 4, song.chart.reduce((sum, chord) => sum + chord.beats, 0));
+  for (const bar of bars) {
+    assert.equal(bar.length, 16);
+    for (const pick of bar) {
+      assert.equal(pick.midi, { 6: 36, 5: 43, 4: 48 }[pick.string] + pick.fret);
+      if (pick.string !== 6) assert.equal(pick.fret, 0);
+    }
+  }
+  assert.deepEqual(bars[0].slice(0, 9).map(pick => pick.midi), [39, 43, 48, 38, 43, 48, 36, 43, 48]);
+  assert.deepEqual(bars[2].filter(pick => pick.string === 6).map(pick => pick.fret), [3, 5, 7, 8, 7, 5]);
+});
+
 test("the excerpt order and beat lengths survive repeated chords and split bars", () => {
   const charts = Object.fromEntries(SONGS.map(song => [
     song.id, song.chart.map(step => [step.name, step.beats]),
@@ -47,6 +68,7 @@ test("the excerpt order and beat lengths survive repeated chords and split bars"
     "let-it-be": [["C", 2], ["G", 2], ["Am", 2], ["F", 2]],
     "go-your-own-way": [["Dm", 4], ["B♭", 4], ["C", 8]],
     valerie: [["A♭", 4], ["Gm", 4], ["A♭", 4], ["Gm", 4], ["A♭", 4], ["Gm", 4], ["B♭", 8]],
+    aerials: [["Cm", 4], ["Gm", 4], ["E♭", 2], ["Fm", 2], ["Cm", 4]],
     creep: [["G", 8], ["B", 8], ["C", 8], ["Cm", 8]],
     "where-is-my-mind": [["E", 2], ["C♯m", 2], ["G♯", 2], ["A", 2]],
     "get-lucky": [["Bm", 4], ["D", 4], ["F♯m", 4], ["E", 4]],

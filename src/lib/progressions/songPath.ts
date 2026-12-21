@@ -8,6 +8,19 @@ export interface SongStep {
   beats: number;
 }
 
+export interface GuitarPick {
+  string: number; // Guitar numbering, 6 is the lowest.
+  fret: number;
+  midi: number;
+}
+
+export interface GuitarRiff {
+  tuning: string;
+  instruction: string;
+  /** Four beats per bar, one pick per sixteenth note. */
+  bars: GuitarPick[][];
+}
+
 export interface SongLesson {
   id: string;
   level: LevelId;
@@ -20,6 +33,7 @@ export interface SongLesson {
   meter?: "4/4" | "12/8";
   keyLabel?: string;
   chart: SongStep[];
+  riff?: GuitarRiff;
   arrangement: string;
   sourceLabel: string;
   sourceUrl: string;
@@ -76,6 +90,18 @@ const TRIADS = {
 
 function step(name: keyof typeof TRIADS, numeral: string, beats: number): SongStep {
   return { name, ...TRIADS[name], numeral, beats };
+}
+
+// The two open strings keep ringing while the melody moves on low C.
+function aerialsBar(a: number, b: number, c: number, d: number, e: number, f: number, climb = false) {
+  const low = (fret: number) => ({ string: 6, fret, midi: 36 + fret });
+  const g = { string: 5, fret: 0, midi: 43 };
+  const high = { string: 4, fret: 0, midi: 48 };
+  const roll = (fret: number) => [low(fret), g, high];
+  return [
+    ...roll(a), ...roll(b), ...roll(c), ...roll(d),
+    ...(climb ? [low(e), high, low(f), high] : [...roll(e), low(f)]),
+  ];
 }
 
 // Durations count metronome beats. In 12/8 each click is a dotted quarter.
@@ -182,6 +208,26 @@ export const SONGS: SongLesson[] = [
     sourceLabel: "Spy Tunes lesson",
     sourceUrl: "https://spytunes.com/valerie-chords/",
     listenUrl: "https://www.youtube.com/watch?v=bixuI_GV5I0",
+  },
+  {
+    id: "aerials", level: "intermediate",
+    title: "Aerials", artist: "System of a Down",
+    section: "Intro · first four bars", practiceKey: 0, keyLabel: "C minor", practiceBpm: 40,
+    riff: {
+      tuning: "Drop C · C G C F A D",
+      instruction: "Start with bar 1. Play fret 3 with your middle finger, fret 2 with your index, then lift off. Let strings 5 and 4 ring as the melody moves on string 6.",
+      bars: [
+        aerialsBar(3, 2, 0, 0, 0, 0),
+        aerialsBar(5, 3, 2, 2, 2, 2),
+        aerialsBar(3, 5, 7, 8, 7, 5, true),
+        aerialsBar(3, 2, 0, 0, 0, 0),
+      ],
+    },
+    chart: [step("Cm", "i", 4), step("Gm", "v", 4), step("E♭", "♭III", 2), step("Fm", "iv", 2), step("Cm", "i", 4)],
+    arrangement: "Simplified backing in standard tuning. Split the third bar between E♭ and Fm, then land on Cm for the last bar.",
+    sourceLabel: "Paul’s guitar cover and tab",
+    sourceUrl: "https://www.instagram.com/reel/DhOPYwxRTVz/",
+    listenUrl: "https://www.youtube.com/watch?v=L-iepu3EtyE",
   },
   {
     id: "creep", level: "advanced",

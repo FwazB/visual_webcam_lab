@@ -32,6 +32,7 @@ function readClientId() {
 function SongCard({ pick, instrument, index }: { pick: PracticeRecommendation; instrument: PracticeInstrument; index: number }) {
   const song = pick.catalog!;
   const part = pick.arrangement!;
+  const practiceUrl = part.chartId ? `/${instrument}?song=${part.chartId}` : part.sourceUrl.startsWith("/") ? part.sourceUrl : null;
   return (
     <article data-practice-card className="flex flex-col rounded-2xl border border-white/10 bg-zinc-950 p-5 focus-within:border-emerald-300 sm:p-6">
       <div className="mb-6 flex items-center justify-between gap-3">
@@ -45,10 +46,10 @@ function SongCard({ pick, instrument, index }: { pick: PracticeRecommendation; i
       <div className="mt-4 flex flex-wrap gap-2">{part.techniques.map((technique) => <span key={technique} className="rounded-md bg-white/5 px-2 py-1 text-xs text-zinc-400">{technique}</span>)}</div>
       <ul className="mt-5 space-y-1.5 text-xs leading-relaxed text-zinc-400">{pick.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
       <div className="mt-auto flex flex-wrap items-center gap-3 pt-6">
-        {part.chartId === "yukon" ? <Link href={`/${instrument}?song=yukon`} className="rounded-lg bg-emerald-300 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-200">Practice YUKON →</Link> : <a href={part.sourceUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:bg-white/5">Learn this part ↗</a>}
+        {practiceUrl ? <Link href={practiceUrl} className="rounded-lg bg-emerald-300 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-200">Practice {song.title} →</Link> : <a href={part.sourceUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:bg-white/5">Learn this part ↗</a>}
         {pick.track && <a href={pick.track.url} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-300 underline underline-offset-4">Listen on Spotify ↗</a>}
       </div>
-      <p className="mt-3 text-[11px] text-zinc-500">{part.chartId ? "Available in the trainer" : `External lesson · ${part.sourceLabel}`}</p>
+      <p className="mt-3 text-[11px] text-zinc-500">{part.chartId ? "Available in the trainer" : practiceUrl ? part.sourceLabel : `External lesson · ${part.sourceLabel}`}</p>
     </article>
   );
 }
@@ -196,7 +197,7 @@ export default function SongsForYou() {
         {connected && assessed.length === 0 && <section className="mt-6" aria-label="Starter practice picks"><h3 className="mb-4 text-sm text-zinc-400">Starter picks · independent of your Spotify listening</h3><div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{starterSongs(preferences).slice(0, 3).map((pick, index) => <SongCard key={pick.catalog!.id} pick={pick} instrument={preferences.instrument} index={index} />)}</div></section>}
 
         {connected && unassessed.length > 0 && <section className="mt-10" aria-label="Favorites without practice ratings"><h2 className="text-lg font-medium">More of your favorites</h2><p className="mt-2 text-xs text-zinc-500">No difficulty guesses. These need a verified guide for {preferences.instrument}.</p><div className="mt-4 divide-y divide-white/10 rounded-xl border border-white/10 px-4">{unassessed.map((pick) => pick.track && <div key={pick.track.id} className="flex items-center justify-between gap-4 py-4"><div className="min-w-0"><p className="truncate text-sm">{pick.track.name}</p><p className="mt-1 truncate text-xs text-zinc-500">{pick.track.artists.join(", ")} · Not assessed</p></div><a href={pick.track.url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs text-emerald-300 underline underline-offset-4">Spotify ↗</a></div>)}</div></section>}
-        <details className="mt-10 border-t border-white/10 pt-5 text-xs text-zinc-500"><summary className="cursor-pointer">How the picks work</summary><p className="mt-3 max-w-3xl leading-relaxed">Spotify supplies its existing top-track list. We match song and artist names to independently written practice guides, then sort those guides by your selected instrument, comfort level, and goal. We don’t estimate difficulty from Spotify audio or create a listening profile. Only YUKON currently has an in-app chart; other picks link to their lesson source.</p><p className="mt-3">Spotify tracks and connection tokens stay in memory and clear on reload or disconnect. Your practice preferences and public Client ID stay on this device. <Link href="/for-you/privacy" className="underline">Privacy & data</Link></p></details>
+        <details className="mt-10 border-t border-white/10 pt-5 text-xs text-zinc-500"><summary className="cursor-pointer">How the picks work</summary><p className="mt-3 max-w-3xl leading-relaxed">Spotify supplies its existing top-track list. We match song and artist names to independently written practice guides, then sort those guides by your selected instrument, comfort level, and goal. We don’t estimate difficulty from Spotify audio or create a listening profile. Each card links to the trainer, the song library or an external lesson.</p><p className="mt-3">Spotify tracks and connection tokens stay in memory and clear on reload or disconnect. Your practice preferences and public Client ID stay on this device. <Link href="/for-you/privacy" className="underline">Privacy & data</Link></p></details>
       </div>
     </main>
   );

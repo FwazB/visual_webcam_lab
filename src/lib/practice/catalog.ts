@@ -91,6 +91,15 @@ export const PRACTICE_SONGS: PracticeSong[] = [
     } },
   },
   {
+    id: "aerials", title: "Aerials", artist: "System of a Down", artistAliases: ["System of a Down"],
+    arrangements: { guitar: {
+      level: 2, section: "Intro · first four bars", goals: ["riffs", "groove"],
+      focus: "Tune to Drop C. Loop one bar at a time and keep the open strings ringing as the low notes change.",
+      techniques: ["Picking", "String changes", "Sixteenth notes"],
+      sourceUrl: "/progressions?song=aerials", sourceLabel: "Interactive guitar tab",
+    } },
+  },
+  {
     id: "get-lucky", title: "Get Lucky", artist: "Daft Punk", artistAliases: ["Daft Punk"],
     arrangements: { guitar: {
       level: 3, section: "Funk rhythm guitar", goals: ["groove", "chords"],
