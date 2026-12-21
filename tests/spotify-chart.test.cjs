@@ -14,6 +14,39 @@ test("the shared Led Zeppelin remaster opens its curated blues lesson", async ()
   assert.equal(SPOTIFY_SONG_IDS[id], "since-ive-been-loving-you");
 });
 
+test("the shared Grimes and HANA track and its practice card open the same chorus", async () => {
+  const { recommendSongs } = require("../src/lib/practice/recommendations");
+  const id = await resolveSpotifyTrackId("https://open.spotify.com/track/46cWr45cjDcXEQpkYp9jFT?si=87c7746ca8f94d70");
+  assert.equal(SPOTIFY_SONG_IDS[id], "we-appreciate-power");
+  const lesson = SONGS.find(item => item.id === SPOTIFY_SONG_IDS[id]);
+  const [pick] = recommendSongs([{ id, name: "We Appreciate Power", artists: ["Grimes", "HANA"] }],
+    { instrument: "guitar", level: 2, goal: "chords" });
+  assert.equal(pick.arrangement.sourceUrl, "/progressions?song=" + lesson.id);
+  assert.equal(lesson.listenUrl, "https://www.youtube.com/watch?v=gYG_4vJ4qNA");
+});
+
+test("Watson matches the featured artist credit and maps each fret to the sounding string", async () => {
+  const { recommendSongs } = require("../src/lib/practice/recommendations");
+  const id = await resolveSpotifyTrackId("https://open.spotify.com/track/2x6cIXV8np81mpKhHXNbDS?si=391ae212fef04baf");
+  assert.equal(SPOTIFY_SONG_IDS[id], "watson");
+  const [pick] = recommendSongs([{ id, name: "Watson (feat. Oslo Green)", artists: ["Petite Meller", "Oslo Green"] }],
+    { instrument: "guitar", level: 2, goal: "riffs" });
+  assert.equal(pick.arrangement.sourceUrl, "/progressions?song=watson");
+  const lesson = SONGS.find(song => song.id === "watson");
+  assert.equal(lesson.listenUrl, "https://www.youtube.com/watch?v=2LDfCbKXJLE");
+  const { bars, picksPerBeat } = lesson.riff;
+  assert.equal(bars.length, lesson.chart.length);
+  for (const [i, bar] of bars.entries()) {
+    assert.equal(bar.length, lesson.chart[i].beats * picksPerBeat);
+    assert.equal(bar[0].bass.midi % 12, lesson.chart[i].root);
+    assert.ok(bar.slice(1).every(n => !n.bass));
+    const notes = [bar[0].bass, ...bar];
+    for (const n of notes) assert.equal(n.midi, [64, 59, 55, 50, 45, 40][n.string - 1] + n.fret);
+    const held = notes.map(n => n.fret).filter(Boolean);
+    assert.ok(Math.max(...held) - Math.min(...held) <= 3);
+  }
+});
+
 test("an out-of-library track opens the same published sections with gzip or HTTP-decoded bytes", async t => {
   const id = "2ffJZ2r8HxI5DHcmf3BO6c";
   const shardPath = chartShardPath(id);

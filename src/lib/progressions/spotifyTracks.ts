@@ -38,6 +38,10 @@ export const SPOTIFY_SONG_IDS: Readonly<Record<string, string>> = {
 
   "4e9eGQYsOiBcftrWXwsVco": "aerials",
 
+  "46cWr45cjDcXEQpkYp9jFT": "we-appreciate-power",
+
+  "2x6cIXV8np81mpKhHXNbDS": "watson",
+
   "70LcF31zb1H0PyJoS1Sx1r": "creep",
   "0fuLRqMU6IaRoNAFIUdjPx": "creep",
 

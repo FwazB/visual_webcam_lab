@@ -24,7 +24,7 @@ interface Props {
   meter: BandOptions["meter"];
   settings: Settings;
   onSettings: (value: Settings) => void;
-  grip: Grip;
+  grip?: Grip;
   onGrip: (value: Grip) => void;
   transport: ReactNode;
   onSimple: () => void;
@@ -194,9 +194,9 @@ export default function PlayAlong({ player, chords, current, start, next, beats,
         <label>Feel<select disabled={simple || starting} value={style} onChange={e => onSettings({ ...settings, style: e.target.value as Settings["style"] })}>
           {Object.entries(FEELS).map(([id, feel]) => <option key={id} value={id}>{feel.label}</option>)}
         </select></label>
-        <label>Shapes<select disabled={locked} value={grip} onChange={e => onGrip(e.target.value as Grip)}>
+        {grip && <label>Shapes<select disabled={locked} value={grip} onChange={e => onGrip(e.target.value as Grip)}>
           {Object.entries(grips).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-        </select></label>
+        </select></label>}
         <label>Loop<select disabled={locked} value={length === "pair" && chords.length < 2 ? "one" : length} onChange={e => onSettings({ ...settings, length: e.target.value as Settings["length"] })}>
           <option value="all">Full loop</option>
           <option value="pair" disabled={chords.length < 2}>Two chords</option>

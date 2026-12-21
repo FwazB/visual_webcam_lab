@@ -1,23 +1,38 @@
+import type { BandStyle } from "../music/feels";
+import { GUITAR_STANDARD, midiAt } from "../instrument/profile";
+
 export type LevelId = "easy" | "intermediate" | "advanced";
 
 export interface SongStep {
   name: string;
   root: number;
-  quality: "major" | "minor";
+  quality: "major" | "minor" | "power";
   numeral: string;
   beats: number;
 }
 
-export interface GuitarPick {
+interface TabNote {
   string: number; // Guitar numbering, 6 is the lowest.
   fret: number;
   midi: number;
 }
 
+export interface GuitarPick extends TabNote {
+  bass?: TabNote; // Pluck with the thumb at the same time as the upper note.
+}
+
+export function pickedNotes(pick: GuitarPick): TabNote[] {
+  return pick.bass ? [pick.bass, pick] : [pick];
+}
+
 export interface GuitarRiff {
+  label: string;
   tuning: string;
+  stringLabels: string[]; // Low to high.
+  picksPerBeat: 2 | 4;
   instruction: string;
-  /** Four beats per bar, one pick per sixteenth note. */
+  barTips?: string[];
+  /** Four beats per bar. Each column can include a simultaneous bass note. */
   bars: GuitarPick[][];
 }
 
@@ -29,6 +44,8 @@ export interface SongLesson {
   section: string;
   practiceKey: number;
   practiceBpm?: number;
+  practiceFeel?: BandStyle;
+  guitarFocus?: string;
   /** Written meter. Existing charts use four quarter-note pulses per bar by default. */
   meter?: "4/4" | "12/8";
   keyLabel?: string;
@@ -64,7 +81,7 @@ export const LEVELS: {
   },
 ];
 
-const TRIADS = {
+const CHORDS = {
   A: { root: 9, quality: "major" },
   Am: { root: 9, quality: "minor" },
   B: { root: 11, quality: "major" },
@@ -75,21 +92,24 @@ const TRIADS = {
   "C♯m": { root: 1, quality: "minor" },
   "D♭": { root: 1, quality: "major" },
   D: { root: 2, quality: "major" },
+  D5: { root: 2, quality: "power" },
   Dm: { root: 2, quality: "minor" },
   E: { root: 4, quality: "major" },
   "E♭": { root: 3, quality: "major" },
   Em: { root: 4, quality: "minor" },
   F: { root: 5, quality: "major" },
+  F5: { root: 5, quality: "power" },
   Fm: { root: 5, quality: "minor" },
   "F♯m": { root: 6, quality: "minor" },
   G: { root: 7, quality: "major" },
+  G5: { root: 7, quality: "power" },
   Gm: { root: 7, quality: "minor" },
   "G♯": { root: 8, quality: "major" },
   "A♭": { root: 8, quality: "major" },
 } as const;
 
-function step(name: keyof typeof TRIADS, numeral: string, beats: number): SongStep {
-  return { name, ...TRIADS[name], numeral, beats };
+function step(name: keyof typeof CHORDS, numeral: string, beats: number): SongStep {
+  return { name, ...CHORDS[name], numeral, beats };
 }
 
 // The two open strings keep ringing while the melody moves on low C.
@@ -102,6 +122,15 @@ function aerialsBar(a: number, b: number, c: number, d: number, e: number, f: nu
     ...roll(a), ...roll(b), ...roll(c), ...roll(d),
     ...(climb ? [low(e), high, low(f), high] : [...roll(e), low(f)]),
   ];
+}
+
+// Keyboard reduction for standard guitar. Each bar starts with a thumb and
+// finger together. Keep the middle strings ringing under the upper melody.
+function watsonBar(bass: [number, number], melody: [number, number][]): GuitarPick[] {
+  function note([string, fret]: [number, number]) {
+    return { string, fret, midi: midiAt(GUITAR_STANDARD, GUITAR_STANDARD.stringCount - string, fret) };
+  }
+  return melody.map((position, i) => i === 0 ? { ...note(position), bass: note(bass) } : note(position));
 }
 
 // Durations count metronome beats. In 12/8 each click is a dotted quarter.
@@ -214,7 +243,7 @@ export const SONGS: SongLesson[] = [
     title: "Aerials", artist: "System of a Down",
     section: "Intro · first four bars", practiceKey: 0, keyLabel: "C minor", practiceBpm: 40,
     riff: {
-      tuning: "Drop C · C G C F A D",
+      label: "Intro tab", tuning: "Drop C", stringLabels: ["C", "G", "C", "F", "A", "D"], picksPerBeat: 4,
       instruction: "Start with bar 1. Play fret 3 with your middle finger, fret 2 with your index, then lift off. Let strings 5 and 4 ring as the melody moves on string 6.",
       bars: [
         aerialsBar(3, 2, 0, 0, 0, 0),
@@ -228,6 +257,44 @@ export const SONGS: SongLesson[] = [
     sourceLabel: "Paul’s guitar cover and tab",
     sourceUrl: "https://www.instagram.com/reel/DhOPYwxRTVz/",
     listenUrl: "https://www.youtube.com/watch?v=L-iepu3EtyE",
+  },
+  {
+    id: "we-appreciate-power", level: "intermediate",
+    title: "We Appreciate Power", artist: "Grimes & HANA",
+    section: "First chorus · power chords", practiceKey: 2, keyLabel: "D", practiceBpm: 60, practiceFeel: "rock",
+    chart: [step("G5", "IV", 4), step("F5", "♭III", 4), step("D5", "I", 8)],
+    arrangement: "Use standard tuning. Give G5 and F5 one bar each, then hold D5 for two bars before repeating.",
+    guitarFocus: "Start with one downstroke per bar. Slide the G5 shape down two frets to F5. For D5, move your index to fret 5 on the A string and mute low E.",
+    sourceLabel: "GuitarTabsExplorer power chord chart",
+    sourceUrl: "https://www.guitartabsexplorer.com/grimes/we-appreciate-power-chords",
+    listenUrl: "https://www.youtube.com/watch?v=gYG_4vJ4qNA",
+  },
+  {
+    id: "watson", level: "intermediate",
+    title: "Watson", artist: "Petite Meller feat. Oslo Green",
+    section: "Keyboard theme · fingerstyle guitar", practiceKey: 4, practiceBpm: 68, practiceFeel: "ambient",
+    chart: [step("A", "IV", 4), step("B", "V", 4), step("E", "I", 4), step("C♯m", "vi", 4)],
+    riff: {
+      label: "Keyboard tab", tuning: "Standard", stringLabels: GUITAR_STANDARD.stringLabels, picksPerBeat: 2,
+      instruction: "Play the keyboard part on guitar in standard tuning, no capo. Start with the upper line alone. Then pluck the low note with your thumb at the same time as the first high note of each bar.",
+      barTips: [
+        "A · Let the open A ring. On high E, move from fret 9 to 7 while the inner notes stay in place.",
+        "B · Hold fret 7 on low E and B with your index. Reach B fret 9 with your little finger, then lift it.",
+        "E · Let low E ring. Move from fret 5 to 7 on the B string, then pick high E at fret 4.",
+        "C♯m · Hold fret 4 across A to high E. Let the high note sing over the change on the B string.",
+      ],
+      bars: [
+        watsonBar([5, 0], [[1, 9], [3, 9], [2, 10], [3, 9], [1, 7], [3, 9], [2, 10], [3, 9]]),
+        watsonBar([6, 7], [[2, 7], [4, 9], [3, 8], [4, 9], [2, 9], [3, 8], [2, 7], [3, 8]]),
+        watsonBar([6, 0], [[2, 5], [4, 6], [3, 4], [4, 6], [2, 7], [3, 4], [1, 4], [2, 5]]),
+        watsonBar([5, 4], [[1, 4], [4, 6], [2, 5], [4, 6], [2, 7], [4, 6], [1, 4], [2, 5]]),
+      ],
+    },
+    arrangement: "This four-bar backing follows the keyboard harmony. Change chords on beat one and let the top notes ring for the whole bar.",
+    guitarFocus: "Try Smooth shapes for a second guitar part under the fingerpicked melody.",
+    sourceLabel: "Akboman’s piano tutorial",
+    sourceUrl: "https://www.youtube.com/watch?v=Txp9xnRGnuE",
+    listenUrl: "https://www.youtube.com/watch?v=2LDfCbKXJLE",
   },
   {
     id: "creep", level: "advanced",

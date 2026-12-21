@@ -69,6 +69,17 @@ on guitar. Tune to Drop C (C G C F A D, low to high). Select **Bar 1** and
 press **Play riff**. Count four picks per click at 40 BPM. Choose **All bars**
 to connect the phrase, or **Backing chords** for a standard-tuning accompaniment.
 
+Open [Watson](/progressions?song=watson) for a four-bar fingerstyle version of
+the keyboard part in standard tuning. Turn off **Include thumb bass** and learn
+the upper line at 68 BPM. Play two columns per click. Add the thumb back on
+beat one of each bar, plucking both notes together. Start with open A and
+fret 9 on high E. **Backing chords** gives you A, B, E and C♯m to play along with.
+
+For [We Appreciate Power](/progressions?song=we-appreciate-power), use standard
+tuning and start at 60 BPM. Play G5 (3–5–5) and F5 (1–3–3) on low E, A and D
+for a bar each. Move to A, D and G for D5 (5–7–7) and stay there for two bars.
+Mute the other strings throughout.
+
 Open [Since I’ve Been Loving You](/progressions?song=since-ive-been-loving-you)
 on guitar. Choose **Smooth**, **Two chords** and **Take turns**, then press
 **Play along**. Count four clicks at 42 BPM. Each click covers three eighth
@@ -284,11 +295,11 @@ annotations. The pinned release, attribution and coverage totals are recorded in
 [`manifest.json`](public/chord-charts/chordonomicon/manifest.json).
 [Research paper](https://doi.org/10.48550/arXiv.2410.22046) · [License](https://creativecommons.org/licenses/by-nc/4.0/).
 
-Open `/for-you` for starter sections from 12 songs, including YUKON, Best Part,
+Open `/for-you` for starter sections from 14 songs, including YUKON, Best Part,
 Pink + White, Ain't No Sunshine, Stand By Me, and Feel Good Inc. Difficulty is
 our estimate for the named practice section; it is not a full-song grade or
 an assessment of your ability. Only YUKON has a scored chart in the trainer.
-Aerials opens the interactive tab in Progressions. Other cards link to their educator's guide.
+Aerials, Watson and We Appreciate Power open in Progressions. Other cards link to their educator's guide.
 
 To use your own Spotify favorites:
 

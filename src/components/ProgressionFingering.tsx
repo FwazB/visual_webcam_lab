@@ -73,7 +73,7 @@ export default function ChordShape({ chord, instrument, position, level, hear }:
   const labels = (instrument === "guitar" ? GUITAR_STANDARD : BASS_STANDARD).stringLabels;
   const barre = chord.barre;
   const part = level && instrument === "bass" ? bassParts[level] : null;
-  const bassNotes = [chord.notes[0], chord.notes[2], chord.notes[1]];
+  const bassNotes = chord.notes.length === 2 ? chord.notes : [chord.notes[0], chord.notes[2], chord.notes[1]];
   const notes = part ? bassNotes.slice(0, chord.strings.filter(string => string.midi !== null).length) : chord.notes;
   return <section className={styles.shape} aria-label="Selected chord fingering">
     <header className={styles.shapeHeading}>

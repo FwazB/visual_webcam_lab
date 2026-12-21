@@ -147,10 +147,16 @@ const OPEN_MINOR: Partial<Record<number, Shape>> = {
 };
 
 function guitarShape(root: number, quality: Quality): Shape {
-  const open = (quality === "major" ? OPEN_MAJOR : OPEN_MINOR)[root];
-  if (open) return open;
   const e = wrap(root - GUITAR_STANDARD.tuning[0], 12);
   const a = wrap(root - GUITAR_STANDARD.tuning[1], 12);
+  if (quality === "power") {
+    // Root, fifth and octave. Keep the same movable shape on E and A.
+    return e < a
+      ? { frets: [e, e + 2, e + 2, null, null, null], fingers: [e ? 1 : null, 3, 4, null, null, null] }
+      : { frets: [null, a, a + 2, a + 2, null, null], fingers: [null, a ? 1 : null, 3, 4, null, null] };
+  }
+  const open = (quality === "major" ? OPEN_MAJOR : OPEN_MINOR)[root];
+  if (open) return open;
   if (e < a) {
     const major = quality === "major";
     return {
@@ -175,7 +181,7 @@ function guitarShape(root: number, quality: Quality): Shape {
 }
 
 function bassShape(root: number, quality: Quality, level: LevelId): Shape {
-  if (level !== "advanced") {
+  if (level !== "advanced" || quality === "power") {
     // Use the lowest octave, on the highest available open string. The root
     // stays within the first four frets and the fifth lies on the next string.
     const tuning = BASS_STANDARD.tuning;
@@ -186,7 +192,7 @@ function bassShape(root: number, quality: Quality, level: LevelId): Shape {
     const fingers: Position[] = tuning.map(() => null);
     frets[string] = fret;
     fingers[string] = fret === 0 ? null : 1;
-    if (level === "intermediate") {
+    if (level !== "easy") {
       frets[string + 1] = midi + 7 - tuning[string + 1];
       fingers[string + 1] = fret === 0 ? 2 : 4;
     }
@@ -202,8 +208,8 @@ function bassShape(root: number, quality: Quality, level: LevelId): Shape {
 export function getSongChord(step: Omit<SongStep, "beats">, instrument: Instrument, level: LevelId): Chord {
   const root = wrap(step.root, 12);
   const letter = LETTERS.indexOf(step.name[0]);
-  const notes = [spell(letter, root), spell(letter + 2, root + (step.quality === "major" ? 4 : 3)),
-                 spell(letter + 4, root + 7)];
+  const notes = [spell(letter, root), spell(letter + 4, root + 7)];
+  if (step.quality !== "power") notes.splice(1, 0, spell(letter + 2, root + (step.quality === "major" ? 4 : 3)));
   const profile = instrument === "bass" ? BASS_STANDARD : GUITAR_STANDARD;
   const shape = instrument === "bass" ? bassShape(root, step.quality, level) : guitarShape(root, step.quality);
   return {

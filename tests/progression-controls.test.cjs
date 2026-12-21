@@ -167,6 +167,64 @@ test("Aerials previews the displayed Drop C picks, isolates a bar and switches t
   assert.equal(tiles.length, 5);
 });
 
+test("We Appreciate Power uses the three shown strings and keeps the third out of the guitar and bass", t => {
+  const player = { playing: false, starting: false, preview: t.mock.fn(), play: t.mock.fn(), configureBand: t.mock.fn() };
+  const initialSongId = "we-appreciate-power";
+  const { controls, html, draw, tiles } = mount(player, { initialSongId });
+  assert.match(html, /Low E 3 to 1. A 5 to 3. D 5 to 3/);
+  assert.doesNotMatch(html, /barre shapes/);
+  assert.equal(controls.has("Shapes"), false);
+  assert.equal(controls.get("Feel").value, "rock");
+  controls.get("Play along").onClick();
+  const [notes, instrument, bpm, start, beats, options] = player.play.mock.calls[0].arguments;
+  assert.deepEqual(notes, [[43, 50, 55], [41, 48, 53], [50, 57, 62]]);
+  assert.deepEqual([instrument, bpm, start, beats, options.roots], ["guitar", 60, 0, [4, 4, 8], [7, 5, 2]]);
+  assert.equal(options.style, "rock");
+  tiles[2].onClick();
+  assert.deepEqual(player.preview.mock.calls[0].arguments, [notes[2], "guitar"]);
+  assert.match(draw(), /Low E mute to 3. A 5 to 5. D 7 to 5. G 7 to mute/);
+  controls.get("Feel").onChange({ target: { value: "metal" } });
+  draw();
+  assert.equal(controls.get("Feel").value, "metal");
+  const bass = mount(player, { initialSongId, initialInstrument: "bass" });
+  assert.match(bass.html, /G · D/);
+  bass.controls.get("Play loop").onClick();
+  assert.deepEqual(player.play.mock.calls.at(-1).arguments[0], [[31, 38], [29, 36], [38, 45]]);
+});
+
+test("Watson opens on keyboard tab, isolates the upper line and switches to backing chords", t => {
+  const player = { playing: false, starting: false, preview: t.mock.fn(), playRiff: t.mock.fn(),
+    stop: t.mock.fn(), stopLoop: t.mock.fn() };
+  const { controls, draw, tiles, html } = mount(player, { initialSongId: "watson" });
+  assert.match(html, /Standard · E A D G B e/);
+  assert.match(html, /Keyboard tab/);
+  assert.doesNotMatch(html, /Intro tab|four notes per click/);
+  controls.get("Pick 1, String 5 · open + String 1 · fret 9").onClick();
+  assert.deepEqual(player.preview.mock.calls[0].arguments, [[45, 73], "guitar"]);
+  controls.get("Play riff").onClick();
+  const [all, bpm, division] = player.playRiff.mock.calls[0].arguments;
+  assert.deepEqual([all.length, bpm, division], [32, 68, 2]);
+  player.playing = true;
+  player.activeIndex = 8;
+  assert.match(draw().replace(/<[^>]+>/g, ""), /Bar 2 of 4 · Pick 1 of 8/);
+  controls.get("Include thumb bass").onChange({ target: { checked: false } });
+  assert.equal(player.stopLoop.mock.callCount(), 1);
+  player.playing = false;
+  draw();
+  controls.get("Bar 2").onClick();
+  draw();
+  controls.get("Pick 1, String 2 · fret 7").onClick();
+  assert.deepEqual(player.preview.mock.calls.at(-1).arguments, [[66], "guitar"]);
+  controls.get("Play riff").onClick();
+  const [upper] = player.playRiff.mock.calls.at(-1).arguments;
+  assert.deepEqual(upper.map(note => note.midi), all.slice(8, 16).map(note => note.midi));
+  assert.ok(upper.every(note => !note.bass));
+  controls.get("Backing chords").onClick();
+  assert.match(draw(), /2D play along/);
+  assert.equal(controls.get("Feel").value, "ambient");
+  assert.equal(tiles.length, 4);
+});
+
 test("the Zeppelin practice page sends exactly the displayed smooth shapes to the 12/8 band", t => {
   const player = { playing: false, starting: false, metronome: false, play: t.mock.fn(),
     stopLoop: t.mock.fn(), configureBand: t.mock.fn() };

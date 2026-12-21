@@ -484,6 +484,29 @@ test("riff playback advances four picks per click and lets each string ring unti
   assert.equal(states.at(-1).metronome, true);
 });
 
+test("Watson plucks two notes together and lets the bass ring under four melody beats", t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const ctx = sampledAudio();
+  const states = [];
+  const player = new ProgressionPlayer(state => states.push(state), () => ctx);
+  t.after(player.stop);
+  const riff = SONGS.find(song => song.id === "watson").riff;
+  player.toggleMetronome(120);
+  player.playRiff(riff.bars[0], 120, riff.picksPerBeat);
+  const origin = ctx.sources[0].startTime;
+  assert.equal(ctx.sources.length, 2);
+  assert.equal(ctx.sources[1].startTime, origin);
+  assert.ok(Math.abs(ctx.sources[0].endTime - (origin + 2)) < 1e-6);
+  assert.ok(Math.abs(ctx.sources[1].endTime - (origin + 1)) < 1e-6);
+  for (let i = 0; i <= 8; i++) {
+    advanceAudio(t, ctx, origin + i * 0.25 + 0.04);
+    assert.equal(states.at(-1).activeIndex, i % 8);
+    assert.equal(ctx.oscillators.length, 1 + Math.floor(i / 2));
+    assert.equal(ctx.sources.length, 2 + i + Math.floor(i / 8));
+  }
+  assert.equal(ctx.sources[9].startTime, ctx.sources[10].startTime);
+});
+
 const blues = {
   meter: "12/8", roots: [0, 5, 7], style: "blues", length: "pair", countIn: true,
   mix: { bass: true, drums: true, guide: "alternate" },

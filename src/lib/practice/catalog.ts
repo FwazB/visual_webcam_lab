@@ -100,6 +100,24 @@ export const PRACTICE_SONGS: PracticeSong[] = [
     } },
   },
   {
+    id: "we-appreciate-power", title: "We Appreciate Power", artist: "Grimes & HANA", artistAliases: ["Grimes"],
+    arrangements: { guitar: {
+      level: 2, section: "First chorus · power chords", goals: ["chords", "groove"],
+      focus: "Slide the same shape from G5 to F5. Move it across one string for D5 and mute the low E.",
+      techniques: ["Power chords", "String muting", "Position shifts"],
+      sourceUrl: "/progressions?song=we-appreciate-power", sourceLabel: "Interactive power chords",
+    } },
+  },
+  {
+    id: "watson", title: "Watson", artist: "Petite Meller feat. Oslo Green", artistAliases: ["Petite Meller"],
+    arrangements: { guitar: {
+      level: 2, section: "Keyboard theme · fingerstyle guitar", goals: ["riffs", "chords"],
+      focus: "Carry the keyboard melody on the high strings and add a bass note with your thumb on beat one.",
+      techniques: ["Fingerstyle", "Melody and bass", "Letting notes ring"],
+      sourceUrl: "/progressions?song=watson", sourceLabel: "Interactive fingerstyle tab",
+    } },
+  },
+  {
     id: "get-lucky", title: "Get Lucky", artist: "Daft Punk", artistAliases: ["Daft Punk"],
     arrangements: { guitar: {
       level: 3, section: "Funk rhythm guitar", goals: ["groove", "chords"],

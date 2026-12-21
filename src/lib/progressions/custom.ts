@@ -1,7 +1,7 @@
 import { KEYS } from "./music";
 import type { SongStep } from "./songPath";
 
-export type CustomStep = Pick<SongStep, "root" | "quality" | "beats">;
+export type CustomStep = Pick<SongStep, "root" | "beats"> & { quality: "major" | "minor" };
 export interface CustomProgression {
   name: string;
   bpm: number;

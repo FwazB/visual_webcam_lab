@@ -5,7 +5,7 @@ import { attacks, SampleBank } from "@/lib/music/sound";
 import type { BandEvent, BandStyle } from "@/lib/music/arrange";
 import { TICKS_PER_PULSE } from "@/lib/music/score";
 import type { Instrument } from "./music";
-import type { GuitarPick } from "./songPath";
+import { pickedNotes, type GuitarPick, type GuitarRiff } from "./songPath";
 import { requestPlaybackSession } from "./playbackSession";
 
 interface Playback {
@@ -44,6 +44,7 @@ function loopClock(count: number, startIndex: number, beats?: number[]) {
     return total;
   });
   return {
+    picked: false,
     slotAt(position: number) {
       const beat = Math.max(0, position) + EPSILON;
       const pass = Math.floor(beat / total);
@@ -59,19 +60,24 @@ function loopClock(count: number, startIndex: number, beats?: number[]) {
   };
 }
 
-/** Each pick advances the tab immediately, but rings until that string is picked again. */
-function pickingClock(picks: GuitarPick[]) {
+/** Simultaneous notes share an attack, but release each string independently. */
+function pickingClock(columns: ReturnType<typeof pickedNotes>[], perBeat: number) {
   const next = new Map<number, number>();
-  const lengths = new Array<number>(picks.length);
-  for (let i = picks.length - 1; i >= 0; i--) {
-    const string = picks[i].string;
-    lengths[i] = (next.get(string) ?? picks.length) - i;
-    next.set(string, i);
+  const lengths = new Array<number[]>(columns.length);
+  for (let i = columns.length - 1; i >= 0; i--) {
+    // Release the old grip at a bar change even if its strings aren't picked again.
+    const barEnd = (Math.floor(i / (4 * perBeat)) + 1) * 4 * perBeat;
+    lengths[i] = columns[i].map(({ string }) => {
+      const end = Math.min(next.get(string) ?? columns.length, barEnd);
+      next.set(string, i);
+      return end - i;
+    });
   }
   return {
-    slotAt: (position: number) => Math.floor(Math.max(0, position) * 4 + EPSILON),
-    startOf: (slot: number) => slot / 4,
-    endOf: (slot: number) => (slot + lengths[slot % picks.length]) / 4,
+    picked: true,
+    slotAt: (position: number) => Math.floor(Math.max(0, position) * perBeat + EPSILON),
+    startOf: (slot: number) => slot / perBeat,
+    endOf: (slot: number, voice = 0) => (slot + lengths[slot % columns.length][voice]) / perBeat,
   };
 }
 
@@ -80,7 +86,7 @@ interface Loop {
   instrument: Instrument;
   startIndex: number;
   firstBeat: number;
-  clock: ReturnType<typeof loopClock>;
+  clock: ReturnType<typeof loopClock> | ReturnType<typeof pickingClock>;
   scheduled: number;
   wave: PeriodicWave | null;
   band?: Band;
@@ -209,12 +215,13 @@ export class ProgressionPlayer {
     this.discard(voice => voice.kind !== "click");
   }
 
-  playRiff = (picks: GuitarPick[], bpm: number) => {
-    if (!picks.length || !validTempo(bpm) || picks.some(p => !validPitch(p.midi))) {
+  playRiff = (picks: GuitarPick[], bpm: number, perBeat: GuitarRiff["picksPerBeat"] = 4) => {
+    const columns = picks.map(pickedNotes);
+    if (!columns.length || !validTempo(bpm) || columns.some(notes => notes.some(n => !validPitch(n.midi)))) {
       this.stop();
       return;
     }
-    this.startLoop(picks.map(pick => [pick.midi]), "guitar", bpm, 0, pickingClock(picks));
+    this.startLoop(columns.map(notes => notes.map(n => n.midi)), "guitar", bpm, 0, pickingClock(columns, perBeat));
   };
 
   play = (voices: number[][], instrument: Instrument, bpm: number, startIndex = 0, beats?: number[], options?: BandOptions) => {
@@ -417,19 +424,22 @@ export class ProgressionPlayer {
         const upcoming = loop.clock.slotAt(ahead - loop.firstBeat);
         for (let slot = Math.max(current, loop.scheduled + 1); slot <= upcoming; slot++) {
           const start = clock.timeAtBeat(loop.firstBeat + loop.clock.startOf(slot));
-          const endBeat = loop.firstBeat + loop.clock.endOf(slot);
-          const end = clock.timeAtBeat(endBeat);
           const when = Math.max(now, start);
-          const remaining = end - when;
-          if (remaining > Math.min(0.1, (end - start) / 2)) {
-            const notes = loop.chords[(loop.startIndex + slot) % loop.chords.length];
+          const notes = loop.chords[(loop.startIndex + slot) % loop.chords.length];
+          const play = (pitches: number[], voice: number) => {
+            const endBeat = loop.firstBeat + loop.clock.endOf(slot, voice);
+            const end = clock.timeAtBeat(endBeat);
+            const remaining = end - when;
+            if (remaining <= Math.min(0.1, (end - start) / 2)) return;
             if (loop.instrument === "guitar" && typeof ctx.createBufferSource === "function") {
-              this.guitarChord(ctx, notes, when, remaining, endBeat);
+              this.guitarChord(ctx, pitches, when, remaining, endBeat);
             } else {
               loop.wave ??= this.wave(ctx, loop.instrument);
-              this.strum(ctx, loop.wave, loop.instrument, notes, when, remaining, "loop");
+              this.strum(ctx, loop.wave, loop.instrument, pitches, when, remaining, "loop");
             }
-          }
+          };
+          if (loop.clock.picked) notes.forEach((note, i) => play([note], i));
+          else play(notes, 0);
         }
         loop.scheduled = upcoming;
       }

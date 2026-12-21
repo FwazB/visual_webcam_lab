@@ -51,9 +51,10 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
   const [custom, setCustom] = useState(createCustomProgression);
   const [grip, setGrip] = useState<Grip>("original");
   const [backing, setBacking] = useState(false);
-  const [settings, setSettings] = useState<Omit<BandOptions, "meter" | "roots">>({
-    style: "blues", mix: { guide: "alternate", bass: true, drums: true }, countIn: true, length: "all",
+  const [band, setBand] = useState<Omit<BandOptions, "meter" | "roots" | "style"> & { style?: BandOptions["style"] }>({
+    mix: { guide: "alternate", bass: true, drums: true }, countIn: true, length: "all",
   });
+  const settings = { ...band, style: band.style ?? (guided ? song.practiceFeel : undefined) ?? "blues" };
   const customDraftOpened = useRef(false);
   const [selected, setSelected] = useState(0);
   const [adjustedSongBpm, setAdjustedSongBpm] = useState<number | null>(null);
@@ -70,8 +71,10 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
   const original = useMemo(() => score ? score.spans.map(span => getSongChord(span.chord, instrument, voicingLevel))
     : getProgression(tonic, mood, variation, instrument), [score, voicingLevel, instrument, tonic, mood, variation]);
   const guitar = instrument === "guitar";
+  // The alternate shapes are triad inversions. Power chords have no third.
+  const activeGrip = guided && song.chart.some(step => step.quality === "power") ? undefined : grip;
   const riff = guided && guitar && !backing ? song.riff : undefined;
-  const progression = useMemo(() => guitar ? voiceLoop(original, grip) : original, [original, guitar, grip]);
+  const progression = useMemo(() => guitar && activeGrip ? voiceLoop(original, activeGrip) : original, [original, guitar, activeGrip]);
   const meter = score?.meter.signature ?? "4/4";
   const beats = useMemo(() => score?.spans.map(span => span.durationTicks / TICKS_PER_PULSE), [score]);
   const voices = useMemo(() => progression.map(chord => chord.strings.flatMap(string => string.midi === null ? [] : [string.midi])), [progression]);
@@ -241,7 +244,7 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
               <p className={styles.artist}>{song.artist}</p>
               <p className={styles.sectionName}>{song.section} <span>in {song.keyLabel ?? KEYS.find(key => key.value === song.practiceKey)?.label}</span></p>
               {guitar && song.riff && <div className={styles.modes} role="group" aria-label="Guitar part">
-                <button type="button" aria-pressed={!backing} onClick={() => chooseBacking(false)}>Intro tab</button>
+                <button type="button" aria-pressed={!backing} onClick={() => chooseBacking(false)}>{song.riff.label}</button>
                 <button type="button" aria-pressed={backing} onClick={() => chooseBacking(true)}>Backing chords</button>
               </div>}
               <p className={styles.arrangement}>{riff?.instruction ?? song.arrangement}</p>
@@ -250,8 +253,11 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
                 <a href={song.listenUrl} target="_blank" rel="noreferrer" className={styles.lessonLink}>Hear the recording</a>
               </div>
             </header>
-            <p className={styles.practiceCue}>{riff ? "Pick four notes per click. Count “1 e & a” and keep picking across the beat."
-              : !guitar ? level.bassFocus : grip === "original" ? level.guitarFocus : gripTips[grip]}</p>
+            <p className={styles.practiceCue}>{riff ? (riff.picksPerBeat === 2
+              ? "Count “1 & 2 & 3 & 4 &”. Play two columns per click and let the notes overlap like organ keys."
+              : "Pick four notes per click. Count “1 e & a” and keep picking across the beat.")
+              : !guitar ? level.bassFocus
+              : activeGrip && activeGrip !== "original" ? gripTips[activeGrip] : song.guitarFocus ?? level.guitarFocus}</p>
           </> : mode === "custom" ? <CustomProgressionEditor value={custom} onChange={updateCustom}
             selectedIndex={current} onSelect={selectChord} draftOpened={customDraftOpened} /> : <><div className={styles.settings}>
             <label>Key<select value={tonic} onChange={event => { reset(); setTonic(Number(event.target.value)); }}>
@@ -288,12 +294,12 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
               : "When you can play two loops without losing the beat, try the next song."}</p>}
           </>}
         </section>
-        {riff && <RiffTab riff={riff} player={player} bpm={bpm} transport={transport} />}
+        {riff && <RiffTab key={song.id} riff={riff} player={player} bpm={bpm} transport={transport} />}
         {guitar && !riff && <PlayAlong player={player} chords={progression} current={current} next={next}
-          start={selected} beats={beats} settings={settings} meter={meter} grip={grip}
+          start={selected} beats={beats} settings={settings} meter={meter} grip={activeGrip}
           onGrip={value => { player.stopLoop(); setGrip(value); }}
           onSettings={value => {
-            setSettings(value);
+            setBand({ ...value, style: value.style === settings.style ? band.style : value.style });
             player.configureBand(value.mix, value.style);
           }}
           onSimple={() => playFrom(selected, false)} transport={transport()} />}

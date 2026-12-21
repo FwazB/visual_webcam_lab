@@ -69,6 +69,8 @@ test("the excerpt order and beat lengths survive repeated chords and split bars"
     "go-your-own-way": [["Dm", 4], ["B♭", 4], ["C", 8]],
     valerie: [["A♭", 4], ["Gm", 4], ["A♭", 4], ["Gm", 4], ["A♭", 4], ["Gm", 4], ["B♭", 8]],
     aerials: [["Cm", 4], ["Gm", 4], ["E♭", 2], ["Fm", 2], ["Cm", 4]],
+    "we-appreciate-power": [["G5", 4], ["F5", 4], ["D5", 8]],
+    watson: [["A", 4], ["B", 4], ["E", 4], ["C♯m", 4]],
     creep: [["G", 8], ["B", 8], ["C", 8], ["Cm", 8]],
     "where-is-my-mind": [["E", 2], ["C♯m", 2], ["G♯", 2], ["A", 2]],
     "get-lucky": [["Bm", 4], ["D", 4], ["F♯m", 4], ["E", 4]],
@@ -86,14 +88,14 @@ test("the displayed chord name, quality, and scale degree match the sounding pit
   const interval = { I: 0, II: 2, III: 4, IV: 5, V: 7, VI: 9, VII: 11 };
   for (const song of SONGS) {
     for (const { name, root, quality, numeral } of song.chart) {
-      const match = /^([A-G])(♭|♯)?(m)?$/.exec(name);
+      const match = /^([A-G])(♭|♯)?(m|5)?$/.exec(name);
       assert.ok(match);
       assert.equal(root, (natural[match[1]] + (match[2] === "♯" ? 1 : match[2] === "♭" ? -1 : 0) + 12) % 12);
       const degree = numeral.toUpperCase().replace(/^♭/, "");
       const alteration = numeral.startsWith("♭") ? -1 : 0;
       assert.equal(root, (song.practiceKey + interval[degree] + alteration + 12) % 12);
-      assert.equal(quality, match[3] ? "minor" : "major");
-      assert.equal(quality, numeral === numeral.toLowerCase() ? "minor" : "major");
+      assert.equal(quality, match[3] === "5" ? "power" : match[3] ? "minor" : "major");
+      assert.equal(numeral === numeral.toLowerCase(), quality === "minor");
     }
   }
 });
