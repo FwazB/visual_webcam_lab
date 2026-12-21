@@ -251,6 +251,11 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
               <div className={styles.songLinks}>
                 <a href={song.sourceUrl} target="_blank" rel="noreferrer" className={styles.lessonLink}>{song.sourceLabel}</a>
                 <a href={song.listenUrl} target="_blank" rel="noreferrer" className={styles.lessonLink}>Hear the recording</a>
+                {guitar && song.riff?.demoUrl && (
+                  <a href={song.riff.demoUrl} target="_blank" rel="noreferrer" className={styles.lessonLink} onClick={stop}>
+                    Guitar demo · {song.practiceBpm} BPM (WAV)
+                  </a>
+                )}
               </div>
             </header>
             <p className={styles.practiceCue}>{riff ? (riff.picksPerBeat === 2

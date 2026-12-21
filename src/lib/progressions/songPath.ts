@@ -31,6 +31,7 @@ export interface GuitarRiff {
   stringLabels: string[]; // Low to high.
   picksPerBeat: 2 | 4;
   instruction: string;
+  demoUrl?: string;
   barTips?: string[];
   /** Four beats per bar. Each column can include a simultaneous bass note. */
   bars: GuitarPick[][];
@@ -276,6 +277,7 @@ export const SONGS: SongLesson[] = [
     chart: [step("A", "IV", 4), step("B", "V", 4), step("E", "I", 4), step("C♯m", "vi", 4)],
     riff: {
       label: "Keyboard tab", tuning: "Standard", stringLabels: GUITAR_STANDARD.stringLabels, picksPerBeat: 2,
+      demoUrl: "/audio/watson-guitar-practice-68bpm.wav",
       instruction: "Play the keyboard part on guitar in standard tuning, no capo. Start with the upper line alone. Then pluck the low note with your thumb at the same time as the first high note of each bar.",
       barTips: [
         "A · Let the open A ring. On high E, move from fret 9 to 7 while the inner notes stay in place.",
