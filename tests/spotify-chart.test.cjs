@@ -66,6 +66,21 @@ test("Isometric Air links the Spotify track and practice card to a four-bar fing
   checkFingerstyle(lesson);
 });
 
+test("hold the line by drifting. opens the same rhythm part from Spotify and guitar practice", async () => {
+  const { recommendSongs } = require("../src/lib/practice/recommendations");
+  const id = await resolveSpotifyTrackId("https://open.spotify.com/track/3u12xyt5eUrjclYMz1icfR?si=b570ca483a604c8f");
+  assert.equal(SPOTIFY_SONG_IDS[id], "hold-the-line");
+  const lesson = SONGS.find(song => song.id === SPOTIFY_SONG_IDS[id]);
+  const [pick] = recommendSongs([{ id, name: "hold the line", artists: ["drifting."] }],
+    { instrument: "guitar", level: 2, goal: "groove" });
+  assert.equal(pick.arrangement.sourceUrl, "/progressions?song=" + lesson.id);
+  assert.equal(lesson.listenUrl, "https://www.youtube.com/watch?v=OGRy7J7769I");
+  assert.deepEqual([lesson.artist, lesson.practiceBpm, lesson.practiceFeel], ["drifting.", 72, "indie"]);
+  const [other] = recommendSongs([{ id: "other", name: "Hold the Line", artists: ["Toto"] }],
+    { instrument: "guitar", level: 2, goal: "groove" });
+  assert.equal(other.status, "unassessed");
+});
+
 function checkFingerstyle(lesson) {
   const { bars, picksPerBeat } = lesson.riff;
   assert.equal(bars.length, lesson.chart.length);

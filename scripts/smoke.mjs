@@ -122,12 +122,14 @@ for (const path of ["/", "/guitar", "/bass", ...progressionPages, "/studio", "/p
         assert.ok(body.includes('aria-label="Custom chords"'));
       } else {
         assert.ok(body.includes('aria-label="Spotify chord lookup"'));
-        const picker = body.match(/<select\b[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? "";
-        for (const slug of ["three-little-birds", "stand-by-me", "creep"]) {
+        const picker = body.match(/<dialog\b[^>]*aria-labelledby="song-picker-title"[^>]*>([\s\S]*?)<\/dialog>/)?.[1] ?? "";
+        assert.ok(picker.includes('aria-label="Search by song or artist"'));
+        for (const slug of ["three-little-birds", "stand-by-me", "hold-the-line", "creep"]) {
           assert.ok(picker.includes(`value="${slug}"`), `the library picker should include ${slug}`);
         }
         assert.ok(body.includes('aria-label="Practice chords"'));
         const advanced = url.searchParams.get("song") === "creep";
+        assert.ok(picker.includes(`value="${advanced ? "creep" : "three-little-birds"}" aria-current="true"`));
         assert.match(body, advanced ? /<h2\b[^>]*>Creep<\/h2>/ : /<h2\b[^>]*>Three Little Birds<\/h2>/);
         assert.ok(body.includes(advanced ? 'aria-label="Chord 4, Cm, iv, 8 beats"' : 'aria-label="Chord 2, D, IV, 4 beats"'));
         if (instrument === "Bass") assert.ok(body.includes(advanced ? "Hear triad" : "Hear root"));

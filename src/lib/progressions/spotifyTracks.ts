@@ -46,6 +46,8 @@ export const SPOTIFY_SONG_IDS: Readonly<Record<string, string>> = {
 
   "3q7CB2jKSP3dWwDdLoP6Tz": "isometric-air",
 
+  "3u12xyt5eUrjclYMz1icfR": "hold-the-line",
+
   "70LcF31zb1H0PyJoS1Sx1r": "creep",
   "0fuLRqMU6IaRoNAFIUdjPx": "creep",
 

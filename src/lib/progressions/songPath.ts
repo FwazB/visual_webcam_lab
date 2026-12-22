@@ -337,6 +337,17 @@ export const SONGS: SongLesson[] = [
     listenUrl: "https://www.youtube.com/watch?v=T-2Wc6ZHTXg",
   },
   {
+    id: "hold-the-line", level: "intermediate",
+    title: "hold the line", artist: "drifting.",
+    section: "Four-bar rhythm guitar loop", practiceKey: 6, keyLabel: "F♯ minor", practiceBpm: 72, practiceFeel: "indie",
+    chart: [step("F♯m", "i", 4), step("A", "♭III", 4), step("E", "♭VII", 4), step("Bm", "iv", 4)],
+    arrangement: "Start this simplified rhythm part at 72 BPM. Let each chord ring for four clicks. Once the changes feel steady, try a light upstroke after beats two and four.",
+    guitarFocus: "Use standard tuning. For F♯m, barre fret 2 and fret A and D at 4. Release into open A and E. For Bm, start the barre on the A string at fret 2 and mute low E.",
+    sourceLabel: "Final solo tab on Songsterr",
+    sourceUrl: "https://www.songsterr.com/a/wsa/drifting-hold-the-line-final-solo-tab-s8206991",
+    listenUrl: "https://www.youtube.com/watch?v=OGRy7J7769I",
+  },
+  {
     id: "creep", level: "advanced",
     title: "Creep", artist: "Radiohead",
     section: "Chorus loop", practiceKey: 7,

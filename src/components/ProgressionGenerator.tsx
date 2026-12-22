@@ -9,6 +9,7 @@ import { useTiltStep } from "@/hooks/useTiltStep";
 import ChordShape from "./ProgressionFingering";
 import PlayAlong from "./PlayAlong";
 import RiffTab from "./RiffTab";
+import SongPicker from "./SongPicker";
 import { voiceLoop, type Grip } from "@/lib/music/voicings";
 import type { BandOptions } from "@/lib/music/band";
 import SpotifyChordLookup from "./SpotifyChordLookup";
@@ -227,21 +228,8 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
       {!lookupOpen && <div className={guitar ? styles.guitarBench : styles.workbench}>
         <section className={styles.composer} aria-label="Progression controls and playback">
           {guided ? <>
-            <div className={`${styles.settings} ${styles.songPicker}`}>
-              <label>Choose a song<select value={song.id} onChange={event => chooseSong(SONGS.findIndex(item => item.id === event.target.value))}>
-                {SONGS.map(item => <option key={item.id} value={item.id}>{item.title} · {item.artist} · {LEVELS.find(tier => tier.id === item.level)?.label}</option>)}
-              </select></label>
-              <button type="button" className={styles.nextSong} onClick={() => chooseSong((songIndex + 1) % SONGS.length)}>
-                {songIndex === SONGS.length - 1 ? "Back to first song" : "Next song"}
-              </button>
-            </div>
-            <header className={styles.songHeading}>
-              <div className={styles.pathPosition}>
-                <span>{level.label} · Song {songIndex + 1} of {SONGS.length}</span>
-                {songIndex > 0 && <button type="button" onClick={() => chooseSong(songIndex - 1)}>Previous song</button>}
-              </div>
-              <h2>{song.title}</h2>
-              <p className={styles.artist}>{song.artist}</p>
+            <header>
+              <SongPicker index={songIndex} onChoose={chooseSong} />
               <p className={styles.sectionName}>{song.section} <span>in {song.keyLabel ?? KEYS.find(key => key.value === song.practiceKey)?.label}</span></p>
               {guitar && song.riff && <div className={styles.modes} role="group" aria-label="Guitar part">
                 <button type="button" aria-pressed={!backing} onClick={() => chooseBacking(false)}>{song.riff.label}</button>

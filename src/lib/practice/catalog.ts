@@ -136,6 +136,15 @@ export const PRACTICE_SONGS: PracticeSong[] = [
     } },
   },
   {
+    id: "hold-the-line", title: "hold the line", artist: "drifting.", artistAliases: ["drifting."],
+    arrangements: { guitar: {
+      level: 2, section: "Four-bar rhythm guitar loop", goals: ["chords", "groove"],
+      focus: "Move between the second-fret barres and open A and E. Give each chord four steady beats.",
+      techniques: ["Barre chords", "Open chords", "Upstrokes"],
+      sourceUrl: "/progressions?song=hold-the-line", sourceLabel: "Interactive rhythm guitar",
+    } },
+  },
+  {
     id: "get-lucky", title: "Get Lucky", artist: "Daft Punk", artistAliases: ["Daft Punk"],
     arrangements: { guitar: {
       level: 3, section: "Funk rhythm guitar", goals: ["groove", "chords"],

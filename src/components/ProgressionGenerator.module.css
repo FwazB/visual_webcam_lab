@@ -48,25 +48,12 @@
 .modes button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
 .workbench { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(1.5rem, 3.8vw, 3.3rem); align-items: start; }
 .composer { min-width: 0; }
-.songPicker { margin-top: .65rem; }
-.songPicker label { min-width: 0; }
-.nextSong {
-  display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: .4rem .9rem;
-  color: var(--ink); background: var(--pink); border: 1.5px solid var(--ink); border-radius: .3rem;
-  box-shadow: 0 2px var(--ink); font-weight: 750; font-size: .91rem;
-}
-.songHeading { margin-top: 1.2rem; }
-.pathPosition { display: flex; align-items: center; gap: .8rem; color: var(--quiet); font: .76rem/1.3 var(--font-geist-mono), monospace; }
-.pathPosition button, .lessonLink { text-decoration: underline; text-underline-offset: .18em; }
-.pathPosition button { color: var(--ink); min-height: 28px; }
-.songHeading h2 { margin-top: .2rem; font-weight: 780; font-size: clamp(1.9rem, 3.4vw, 2.8rem); line-height: 1.06; letter-spacing: -.055em; }
-.artist { font: italic 1.15rem/1.45 Georgia, serif; color: var(--quiet); }
-.sectionName { margin-top: .55rem; font-weight: 700; font-size: .96rem; }
+.sectionName { margin-top: 1.1rem; font-weight: 700; font-size: .96rem; }
 .sectionName span { font-weight: 500; }
 .arrangement, .lessonLink { font-size: .84rem; }
 .arrangement { margin-block: .2rem; color: var(--quiet); }
 .songLinks { display: flex; flex-wrap: wrap; gap: 0 1rem; }
-.lessonLink { display: inline-block; padding-block: .2rem; }
+.lessonLink { display: inline-block; padding-block: .2rem; text-decoration: underline; text-underline-offset: .18em; }
 .practiceCue { margin-top: .8rem; font-size: .93rem; }
 .advanceCue { margin-top: .45rem; font-size: .83rem; color: var(--quiet); }
 .partName { margin-top: .15rem; font-weight: 650; font-size: .91rem; }

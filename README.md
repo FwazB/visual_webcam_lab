@@ -64,6 +64,13 @@ releases video capture.
 
 ## Play along in Progressions
 
+Use **Choose a song** to search by title or artist and filter by difficulty.
+The previous and next buttons follow the full practice order.
+
+For [hold the line by drifting.](/progressions?song=hold-the-line), start at
+72 BPM in standard tuning. Give F♯m, A, E and Bm one bar each. From low E to
+high E, play 2–4–4–2–2–2 for F♯m and mute–2–4–4–3–2 for Bm.
+
 Open [Aerials](/progressions?song=aerials) to practice the first four bars
 on guitar. Tune to Drop C (C G C F A D, low to high). Select **Bar 1** and
 press **Play riff**. Count four picks per click at 40 BPM. Choose **All bars**
@@ -306,12 +313,12 @@ annotations. The pinned release, attribution and coverage totals are recorded in
 [`manifest.json`](public/chord-charts/chordonomicon/manifest.json).
 [Research paper](https://doi.org/10.48550/arXiv.2410.22046) · [License](https://creativecommons.org/licenses/by-nc/4.0/).
 
-Open `/for-you` for starter sections from 16 songs, including YUKON, Best Part,
+Open `/for-you` for starter sections from 17 songs, including YUKON, Best Part,
 Pink + White, Ain't No Sunshine, Stand By Me, and Feel Good Inc. Difficulty is
 our estimate for the named practice section; it is not a full-song grade or
 an assessment of your ability. Only YUKON has a scored chart in the trainer.
-Aerials, Watson, Candy Shell, Isometric Air and We Appreciate Power open in
-Progressions. Other cards link to their educator's guide.
+Aerials, Watson, Candy Shell, Isometric Air, hold the line and We Appreciate
+Power open in Progressions. Other cards link to their educator's guide.
 
 To use your own Spotify favorites:
 

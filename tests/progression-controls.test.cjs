@@ -42,6 +42,7 @@ test("chord selection, metronome and live tempo use their own player controls", 
   };
   overrides["./PlayAlong"] = component("PlayAlong", overrides);
   overrides["./RiffTab"] = component("RiffTab", overrides);
+  overrides["./SongPicker"] = component("SongPicker", { ...overrides, "./SongPicker.module.css": { default: {} } });
   const Generator = component("ProgressionGenerator", overrides).default;
   const html = renderToStaticMarkup(React.createElement(Generator, { initialInstrument: "bass" }));
   assert.doesNotMatch(html, /2D play along|Connect guitar/);
@@ -126,6 +127,7 @@ function mount(player, props, pitch = { status: "idle" }) {
     return [state[i], value => { state[i] = typeof value === "function" ? value(state[i]) : value; }];
   } };
   overrides["./RiffTab"] = component("RiffTab", overrides);
+  overrides["./SongPicker"] = component("SongPicker", { ...overrides, "./SongPicker.module.css": { default: {} } });
   const Generator = component("ProgressionGenerator", overrides).default;
   function draw() {
     cursor = 0;
@@ -135,6 +137,26 @@ function mount(player, props, pitch = { status: "idle" }) {
   }
   return { html: draw(), draw, controls, tiles };
 }
+
+test("song picker combines artist, title and level without changing the lesson while browsing", t => {
+  const player = { playing: false, starting: false, stop: t.mock.fn() };
+  const { controls, draw, html } = mount(player, { initialSongId: "hold-the-line" });
+  const rows = markup => [...markup.matchAll(/<button[^>]*value="([^"]+)" aria-current=/g)].map(match => match[1]);
+  assert.match(html, /value="hold-the-line" aria-current="true"/);
+  assert.ok(rows(html).includes("isometric-air"));
+  controls.get("Search by song or artist").onChange({ target: { value: " DRIFTING. line " } });
+  assert.deepEqual(rows(draw()), ["hold-the-line"]);
+  controls.get("Easy").onClick();
+  assert.match(draw(), /No songs match/);
+  controls.get("Show all songs").onClick();
+  assert.deepEqual(rows(draw()), rows(html));
+  controls.get("Advanced").onClick();
+  assert.ok(rows(draw()).includes("creep"));
+  assert.ok(!rows(draw()).includes("hold-the-line"));
+  controls.get("Search by song or artist").onChange({ target: { value: "I've been" } });
+  assert.deepEqual(rows(draw()), ["since-ive-been-loving-you"]);
+  assert.equal(player.stop.mock.callCount(), 0);
+});
 
 test("Aerials previews the displayed Drop C picks, isolates a bar and switches to standard backing", t => {
   const player = { playing: false, starting: false, preview: t.mock.fn(), playRiff: t.mock.fn(),
