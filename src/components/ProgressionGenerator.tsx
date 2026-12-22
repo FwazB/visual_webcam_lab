@@ -259,7 +259,7 @@ export default function ProgressionGenerator({ initialInstrument = "guitar", ini
               </div>
             </header>
             <p className={styles.practiceCue}>{riff ? (riff.picksPerBeat === 2
-              ? "Count “1 & 2 & 3 & 4 &”. Play two columns per click and let the notes overlap like organ keys."
+              ? "Count “1 & 2 & 3 & 4 &”. Play two columns per click and let the notes ring together."
               : "Pick four notes per click. Count “1 e & a” and keep picking across the beat.")
               : !guitar ? level.bassFocus
               : activeGrip && activeGrip !== "original" ? gripTips[activeGrip] : song.guitarFocus ?? level.guitarFocus}</p>

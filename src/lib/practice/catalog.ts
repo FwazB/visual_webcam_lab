@@ -127,6 +127,15 @@ export const PRACTICE_SONGS: PracticeSong[] = [
     } },
   },
   {
+    id: "isometric-air", title: "Isometric Air", artist: "Bryan Aspey & Quantum Lovers", artistAliases: ["Bryan Aspey", "Quantum Lovers"],
+    arrangements: { guitar: {
+      level: 2, section: "Ambient fingerstyle loop", goals: ["riffs", "chords"],
+      focus: "Pick the top three strings over a small barre at fret 2. Add open D and low E fret 2 with your thumb on alternate bars.",
+      techniques: ["Fingerstyle", "Partial barre", "Melody and bass"],
+      sourceUrl: "/progressions?song=isometric-air", sourceLabel: "Interactive fingerstyle tab",
+    } },
+  },
+  {
     id: "get-lucky", title: "Get Lucky", artist: "Daft Punk", artistAliases: ["Daft Punk"],
     arrangements: { guitar: {
       level: 3, section: "Funk rhythm guitar", goals: ["groove", "chords"],

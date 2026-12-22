@@ -126,9 +126,8 @@ function aerialsBar(a: number, b: number, c: number, d: number, e: number, f: nu
   ];
 }
 
-// Keyboard reduction for standard guitar. Each bar starts with a thumb and
-// finger together. Keep the middle strings ringing under the upper melody.
-function watsonBar(bass: [number, number], melody: [number, number][]): GuitarPick[] {
+// Standard tuning. Pluck the thumb bass with the first melody note of each bar.
+function fingerstyleBar(bass: [number, number], melody: [number, number][]): GuitarPick[] {
   function note([string, fret]: [number, number]) {
     return { string, fret, midi: midiAt(GUITAR_STANDARD, GUITAR_STANDARD.stringCount - string, fret) };
   }
@@ -287,10 +286,10 @@ export const SONGS: SongLesson[] = [
         "C♯m · Hold fret 4 across A to high E. Let the high note sing over the change on the B string.",
       ],
       bars: [
-        watsonBar([5, 0], [[1, 9], [3, 9], [2, 10], [3, 9], [1, 7], [3, 9], [2, 10], [3, 9]]),
-        watsonBar([6, 7], [[2, 7], [4, 9], [3, 8], [4, 9], [2, 9], [3, 8], [2, 7], [3, 8]]),
-        watsonBar([6, 0], [[2, 5], [4, 6], [3, 4], [4, 6], [2, 7], [3, 4], [1, 4], [2, 5]]),
-        watsonBar([5, 4], [[1, 4], [4, 6], [2, 5], [4, 6], [2, 7], [4, 6], [1, 4], [2, 5]]),
+        fingerstyleBar([5, 0], [[1, 9], [3, 9], [2, 10], [3, 9], [1, 7], [3, 9], [2, 10], [3, 9]]),
+        fingerstyleBar([6, 7], [[2, 7], [4, 9], [3, 8], [4, 9], [2, 9], [3, 8], [2, 7], [3, 8]]),
+        fingerstyleBar([6, 0], [[2, 5], [4, 6], [3, 4], [4, 6], [2, 7], [3, 4], [1, 4], [2, 5]]),
+        fingerstyleBar([5, 4], [[1, 4], [4, 6], [2, 5], [4, 6], [2, 7], [4, 6], [1, 4], [2, 5]]),
       ],
     },
     arrangement: "This four-bar backing follows the keyboard harmony. Change chords on beat one and let the top notes ring for the whole bar.",
@@ -309,6 +308,33 @@ export const SONGS: SongLesson[] = [
     sourceLabel: "Andy Hillier’s guitar tutorial",
     sourceUrl: "https://www.youtube.com/watch?v=24MU7bDYMEo",
     listenUrl: "https://www.youtube.com/watch?v=Fmsc2KLAKBk",
+  },
+  {
+    id: "isometric-air", level: "intermediate",
+    title: "Isometric Air", artist: "Bryan Aspey & Quantum Lovers",
+    section: "Ambient fingerstyle loop", practiceKey: 6, keyLabel: "F♯ minor", practiceBpm: 65, practiceFeel: "ambient",
+    chart: [step("D", "♭VI", 4), step("F♯m", "i", 4), step("D", "♭VI", 4), step("F♯m", "i", 4)],
+    riff: {
+      label: "Fingerstyle tab", tuning: "Standard", stringLabels: GUITAR_STANDARD.stringLabels, picksPerBeat: 2,
+      instruction: "In this four-bar arrangement, hold fret 2 across G, B and high E. Try the upper notes alone first. Then add your thumb on beat one, alternating open D and fret 2 on low E.",
+      barTips: [
+        "Dmaj7 · Start on high E fret 5. Lift your little finger on beat three to sound fret 2.",
+        "F♯m · Extend your index across fret 2 to reach low E. Keep the top strings ringing as you reach high E fret 4.",
+        "Dmaj7 · Let the open D ring. On beat four, move from fret 3 to fret 2 on the B string.",
+        "F♯m · Finish on high E frets 2, 4, 5, 4. Reach fret 5 again as your thumb returns to open D.",
+      ],
+      bars: [
+        fingerstyleBar([4, 0], [[1, 5], [3, 2], [2, 2], [3, 2], [1, 2], [3, 2], [2, 2], [3, 2]]),
+        fingerstyleBar([6, 2], [[1, 2], [3, 2], [2, 2], [3, 2], [1, 4], [3, 2], [2, 2], [3, 2]]),
+        fingerstyleBar([4, 0], [[1, 5], [3, 2], [2, 2], [3, 2], [1, 2], [3, 2], [2, 3], [2, 2]]),
+        fingerstyleBar([6, 2], [[1, 2], [3, 2], [2, 2], [3, 2], [1, 2], [1, 4], [1, 5], [1, 4]]),
+      ],
+    },
+    arrangement: "Alternate one bar of D with one bar of F♯m, twice. The backing uses simple triads. The fingerstyle part adds C♯ over D to make Dmaj7.",
+    guitarFocus: "Play one gentle downstroke per bar. Let high E fret 2 ring through both shapes.",
+    sourceLabel: "The Beng Boy’s guitar tutorial",
+    sourceUrl: "https://www.youtube.com/watch?v=oRTp6XxjB7s",
+    listenUrl: "https://www.youtube.com/watch?v=T-2Wc6ZHTXg",
   },
   {
     id: "creep", level: "advanced",

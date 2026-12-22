@@ -49,8 +49,27 @@ test("Watson matches the featured artist credit and maps each fret to the soundi
   assert.equal(pick.arrangement.sourceUrl, "/progressions?song=watson");
   const lesson = SONGS.find(song => song.id === "watson");
   assert.equal(lesson.listenUrl, "https://www.youtube.com/watch?v=2LDfCbKXJLE");
+  checkFingerstyle(lesson);
+});
+
+test("Isometric Air links the Spotify track and practice card to a four-bar fingerstyle loop", async () => {
+  const { recommendSongs } = require("../src/lib/practice/recommendations");
+  const id = await resolveSpotifyTrackId("https://open.spotify.com/track/3q7CB2jKSP3dWwDdLoP6Tz?si=341f707f3549440e");
+  assert.equal(SPOTIFY_SONG_IDS[id], "isometric-air");
+  const lesson = SONGS.find(song => song.id === SPOTIFY_SONG_IDS[id]);
+  const [pick] = recommendSongs([{ id, name: "Isometric Air", artists: ["Bryan Aspey", "Quantum Lovers"] }],
+    { instrument: "guitar", level: 2, goal: "riffs" });
+  assert.equal(pick.arrangement.sourceUrl, "/progressions?song=" + lesson.id);
+  assert.equal(lesson.listenUrl, "https://www.youtube.com/watch?v=T-2Wc6ZHTXg");
+  assert.deepEqual([lesson.practiceBpm, lesson.practiceFeel, lesson.riff.picksPerBeat], [65, "ambient", 2]);
+  assert.deepEqual(lesson.riff.bars.map(bar => bar[0].bass.midi), [50, 42, 50, 42]);
+  checkFingerstyle(lesson);
+});
+
+function checkFingerstyle(lesson) {
   const { bars, picksPerBeat } = lesson.riff;
   assert.equal(bars.length, lesson.chart.length);
+  assert.equal(lesson.riff.barTips.length, bars.length);
   for (const [i, bar] of bars.entries()) {
     assert.equal(bar.length, lesson.chart[i].beats * picksPerBeat);
     assert.equal(bar[0].bass.midi % 12, lesson.chart[i].root);
@@ -60,7 +79,7 @@ test("Watson matches the featured artist credit and maps each fret to the soundi
     const held = notes.map(n => n.fret).filter(Boolean);
     assert.ok(Math.max(...held) - Math.min(...held) <= 3);
   }
-});
+}
 
 test("an out-of-library track opens the same published sections with gzip or HTTP-decoded bytes", async t => {
   const id = "2ffJZ2r8HxI5DHcmf3BO6c";
