@@ -80,6 +80,11 @@ tuning and start at 60 BPM. Play G5 (3–5–5) and F5 (1–3–3) on low E, A a
 for a bar each. Move to A, D and G for D5 (5–7–7) and stay there for two bars.
 Mute the other strings throughout.
 
+For [Candy Shell](/progressions?song=candy-shell), start at 68 BPM in standard
+tuning. Play A5 (0–2–2 on A, D and G) for two bars. Switch to F5 (1–3–3 on
+low E, A and D) for one bar, then D5 (5–7–7 on A, D and G) for one bar.
+Try one downstroke per click before adding the fills from the guitar tutorial.
+
 Open [Since I’ve Been Loving You](/progressions?song=since-ive-been-loving-you)
 on guitar. Choose **Smooth**, **Two chords** and **Take turns**, then press
 **Play along**. Count four clicks at 42 BPM. Each click covers three eighth
@@ -295,11 +300,11 @@ annotations. The pinned release, attribution and coverage totals are recorded in
 [`manifest.json`](public/chord-charts/chordonomicon/manifest.json).
 [Research paper](https://doi.org/10.48550/arXiv.2410.22046) · [License](https://creativecommons.org/licenses/by-nc/4.0/).
 
-Open `/for-you` for starter sections from 14 songs, including YUKON, Best Part,
+Open `/for-you` for starter sections from 15 songs, including YUKON, Best Part,
 Pink + White, Ain't No Sunshine, Stand By Me, and Feel Good Inc. Difficulty is
 our estimate for the named practice section; it is not a full-song grade or
 an assessment of your ability. Only YUKON has a scored chart in the trainer.
-Aerials, Watson and We Appreciate Power open in Progressions. Other cards link to their educator's guide.
+Aerials, Watson, Candy Shell and We Appreciate Power open in Progressions. Other cards link to their educator's guide.
 
 To use your own Spotify favorites:
 

@@ -118,6 +118,15 @@ export const PRACTICE_SONGS: PracticeSong[] = [
     } },
   },
   {
+    id: "candy-shell", title: "Candy Shell", artist: "Spirit Machines", artistAliases: ["Spirit Machines"],
+    arrangements: { guitar: {
+      level: 2, section: "Four-bar power chord loop", goals: ["chords", "groove"],
+      focus: "Count two bars on open A5. Keep the pulse steady as you switch strings for F5 and D5.",
+      techniques: ["Power chords", "String muting", "Position shifts"],
+      sourceUrl: "/progressions?song=candy-shell", sourceLabel: "Interactive power chords",
+    } },
+  },
+  {
     id: "get-lucky", title: "Get Lucky", artist: "Daft Punk", artistAliases: ["Daft Punk"],
     arrangements: { guitar: {
       level: 3, section: "Funk rhythm guitar", goals: ["groove", "chords"],

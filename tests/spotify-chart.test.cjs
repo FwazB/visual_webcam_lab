@@ -25,6 +25,21 @@ test("the shared Grimes and HANA track and its practice card open the same choru
   assert.equal(lesson.listenUrl, "https://www.youtube.com/watch?v=gYG_4vJ4qNA");
 });
 
+test("Candy Shell opens the same open-A power chord loop from Spotify and guitar practice", async () => {
+  const { recommendSongs } = require("../src/lib/practice/recommendations");
+  const { getSongChord } = require("../src/lib/progressions/music");
+  const id = await resolveSpotifyTrackId("https://open.spotify.com/track/0EdNBHHOMspnNk1esSvnCz?si=0c94456150354b27");
+  assert.equal(SPOTIFY_SONG_IDS[id], "candy-shell");
+  const lesson = SONGS.find(song => song.id === SPOTIFY_SONG_IDS[id]);
+  const [pick] = recommendSongs([{ id, name: "Candy Shell", artists: ["Spirit Machines"] }],
+    { instrument: "guitar", level: 2, goal: "groove" });
+  assert.equal(pick.arrangement.sourceUrl, "/progressions?song=" + lesson.id);
+  assert.equal(lesson.listenUrl, "https://www.youtube.com/watch?v=Fmsc2KLAKBk");
+  const a5 = getSongChord(lesson.chart[0], "guitar", lesson.level);
+  assert.deepEqual(a5.strings.map(string => string.fret), [null, 0, 2, 2, null, null]);
+  assert.deepEqual(a5.notes, ["A", "E"]);
+});
+
 test("Watson matches the featured artist credit and maps each fret to the sounding string", async () => {
   const { recommendSongs } = require("../src/lib/practice/recommendations");
   const id = await resolveSpotifyTrackId("https://open.spotify.com/track/2x6cIXV8np81mpKhHXNbDS?si=391ae212fef04baf");

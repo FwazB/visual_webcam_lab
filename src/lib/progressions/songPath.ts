@@ -84,6 +84,7 @@ export const LEVELS: {
 
 const CHORDS = {
   A: { root: 9, quality: "major" },
+  A5: { root: 9, quality: "power" },
   Am: { root: 9, quality: "minor" },
   B: { root: 11, quality: "major" },
   "B♭": { root: 10, quality: "major" },
@@ -297,6 +298,17 @@ export const SONGS: SongLesson[] = [
     sourceLabel: "Akboman’s piano tutorial",
     sourceUrl: "https://www.youtube.com/watch?v=Txp9xnRGnuE",
     listenUrl: "https://www.youtube.com/watch?v=2LDfCbKXJLE",
+  },
+  {
+    id: "candy-shell", level: "intermediate",
+    title: "Candy Shell", artist: "Spirit Machines",
+    section: "Four-bar power chord loop", practiceKey: 9, practiceBpm: 68, practiceFeel: "rock",
+    chart: [step("A5", "I", 8), step("F5", "♭VI", 4), step("D5", "IV", 4)],
+    arrangement: "This simplified rhythm part leaves out the fills. Count two bars of A5, then one bar each of F5 and D5. Start at 68 BPM and work up to 135.",
+    guitarFocus: "Use standard tuning. Play the open A string with D and G at fret 2. Move your index to low E fret 1 for F5, then to A fret 5 for D5. Mute the other strings.",
+    sourceLabel: "Andy Hillier’s guitar tutorial",
+    sourceUrl: "https://www.youtube.com/watch?v=24MU7bDYMEo",
+    listenUrl: "https://www.youtube.com/watch?v=Fmsc2KLAKBk",
   },
   {
     id: "creep", level: "advanced",
