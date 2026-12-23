@@ -74,6 +74,7 @@ test("the excerpt order and beat lengths survive repeated chords and split bars"
     "candy-shell": [["A5", 8], ["F5", 4], ["D5", 4]],
     "isometric-air": [["D", 4], ["F♯m", 4], ["D", 4], ["F♯m", 4]],
     "hold-the-line": [["F♯m", 4], ["A", 4], ["E", 4], ["Bm", 4]],
+    "this-fffire": [["D5", 8], ["B♭5", 8]],
     creep: [["G", 8], ["B", 8], ["C", 8], ["Cm", 8]],
     "where-is-my-mind": [["E", 2], ["C♯m", 2], ["G♯", 2], ["A", 2]],
     "get-lucky": [["Bm", 4], ["D", 4], ["F♯m", 4], ["E", 4]],

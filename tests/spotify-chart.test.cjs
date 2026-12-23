@@ -81,6 +81,22 @@ test("hold the line by drifting. opens the same rhythm part from Spotify and gui
   assert.equal(other.status, "unassessed");
 });
 
+test("This fffire matches the New Version and moves one power chord shape down four frets", async () => {
+  const { recommendSongs } = require("../src/lib/practice/recommendations");
+  const { getSongChord } = require("../src/lib/progressions/music");
+  const id = await resolveSpotifyTrackId("https://open.spotify.com/track/46gSk82duJtX3TTA182ruG?si=23c94876af3f4d05");
+  assert.equal(SPOTIFY_SONG_IDS[id], "this-fffire");
+  const lesson = SONGS.find(song => song.id === SPOTIFY_SONG_IDS[id]);
+  const [pick] = recommendSongs([{ id, name: "This fffire - New Version", artists: ["Franz Ferdinand"] }],
+    { instrument: "guitar", level: 2, goal: "chords" });
+  assert.equal(pick.arrangement.sourceUrl, "/progressions?song=" + lesson.id);
+  assert.equal(lesson.listenUrl, "https://www.youtube.com/watch?v=Shr_pHoGr2M");
+  const guitar = lesson.chart.map(step => getSongChord(step, "guitar", lesson.level));
+  assert.deepEqual(guitar.map(chord => chord.notes), [["D", "A"], ["B♭", "F"]]);
+  assert.deepEqual(guitar.map(chord => chord.strings.map(string => string.fret)),
+    [[null, 5, 7, 7, null, null], [null, 1, 3, 3, null, null]]);
+});
+
 function checkFingerstyle(lesson) {
   const { bars, picksPerBeat } = lesson.riff;
   assert.equal(bars.length, lesson.chart.length);

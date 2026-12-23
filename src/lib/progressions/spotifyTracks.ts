@@ -48,6 +48,8 @@ export const SPOTIFY_SONG_IDS: Readonly<Record<string, string>> = {
 
   "3u12xyt5eUrjclYMz1icfR": "hold-the-line",
 
+  "46gSk82duJtX3TTA182ruG": "this-fffire",
+
   "70LcF31zb1H0PyJoS1Sx1r": "creep",
   "0fuLRqMU6IaRoNAFIUdjPx": "creep",
 

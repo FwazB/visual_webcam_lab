@@ -145,6 +145,15 @@ export const PRACTICE_SONGS: PracticeSong[] = [
     } },
   },
   {
+    id: "this-fffire", title: "This fffire - New Version", artist: "Franz Ferdinand", artistAliases: ["Franz Ferdinand"],
+    arrangements: { guitar: {
+      level: 2, section: "Chorus · power chords", goals: ["chords", "groove"],
+      focus: "Keep the same three-finger shape. Move your index between frets 5 and 1 on the A string every two bars.",
+      techniques: ["Power chords", "Position shifts", "String muting"],
+      sourceUrl: "/progressions?song=this-fffire", sourceLabel: "Interactive power chords",
+    } },
+  },
+  {
     id: "get-lucky", title: "Get Lucky", artist: "Daft Punk", artistAliases: ["Daft Punk"],
     arrangements: { guitar: {
       level: 3, section: "Funk rhythm guitar", goals: ["groove", "chords"],
